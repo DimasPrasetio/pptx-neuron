@@ -1,4 +1,4 @@
-// Contoh presentasi Neuron lengkap: ke-10 jenis slide dasar + semua visualisasi (grafik, diagram proses, infografis,
+// Contoh presentasi Neuron lengkap (desain resmi): sampul, agenda, slide isi, penutup + semua visualisasi (grafik, diagram proses, infografis,
 // diagram teknis). Titik awal tercepat untuk presentasi baru — salin, ambil slide yang perlu, ganti isinya.
 //   node scripts/example.js [keluaran.pptx]
 const fs = require('fs');
@@ -10,16 +10,16 @@ const { createDeck } = require(path.join(__dirname, 'neuron_theme.js'));
 // Gambar contoh (tiruan dasbor) dibuat di sini agar contoh berjalan tanpa berkas luar. Di presentasi nyata,
 // pakai tangkapan layar atau foto sungguhan: deck.image({ image: 'layar.png', ... }).
 function mockDashboard(file) {
-  const w = 1600, h = 900, px = Buffer.alloc(w * h * 3, 0xf4);   // latar F4F5F7 agar tepi gambar terlihat di slide putih
+  const w = 1600, h = 900, px = Buffer.alloc(w * h * 3, 0xf4);   // latar F4 agar tepi gambar terlihat di slide putih
   const hex = (c) => [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
   const rect = (x, y, rw, rh, c) => { const [r, g, b] = hex(c); for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) { const k = (j * w + i) * 3; px[k] = r; px[k + 1] = g; px[k + 2] = b; } };
-  rect(0, 0, 260, h, '2B3440');                                   // menu samping
-  for (let i = 0; i < 6; i++) rect(40, 140 + i * 70, 180, 18, i === 1 ? 'C9CDD3' : '5B6470');
+  rect(0, 0, 260, h, '183653');                                   // menu samping
+  for (let i = 0; i < 6; i++) rect(40, 140 + i * 70, 180, 18, i === 1 ? 'BACBD8' : '455A6C');
   rect(260, 0, w - 260, 90, 'FFFFFF');                             // bilah atas
-  // satu-satunya merah: kartu gudang yang selisihnya di atas batas (disebut di teks slide)
-  [0, 1, 2].forEach((i) => { rect(320 + i * 420, 140, 380, 160, 'FFFFFF'); rect(350 + i * 420, 175, 160, 22, '5B6470'); rect(350 + i * 420, 220, 220, 50, i === 0 ? 'B3121B' : '1F2937'); });
+  // satu-satunya sorotan (biru): kartu gudang yang selisihnya di atas batas (disebut di teks slide)
+  [0, 1, 2].forEach((i) => { rect(320 + i * 420, 140, 380, 160, 'FFFFFF'); rect(350 + i * 420, 175, 160, 22, '455A6C'); rect(350 + i * 420, 220, 220, 50, i === 0 ? '2F5496' : '9EBACF'); });
   rect(320, 350, 1220, 500, 'FFFFFF');                             // panel grafik
-  [220, 300, 260, 340, 380, 330, 410, 300, 360, 440].forEach((v, i) => rect(380 + i * 112, 800 - v, 70, v, '8C939D'));
+  [220, 300, 260, 340, 380, 330, 410, 300, 360, 440].forEach((v, i) => rect(380 + i * 112, 800 - v, 70, v, '9EBACF'));
   const raw = Buffer.alloc((w * 3 + 1) * h);
   for (let j = 0; j < h; j++) px.copy(raw, j * (w * 3 + 1) + 1, j * w * 3, (j + 1) * w * 3);
   const table = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; table[n] = c >>> 0; }
@@ -35,7 +35,6 @@ function mockDashboard(file) {
   const gambar = mockDashboard(path.join(os.tmpdir(), `contoh-dasbor-${process.pid}.png`));
   const deck = createDeck({
     title: 'Modernisasi Sistem Inventori Gudang', author: 'Tim Engineering Neuronworks',
-    footerLabel: 'Proposal Modernisasi Inventori  ·  PT Contoh Logistik',
   });
   const BAB1 = '01 · Latar belakang', BAB2 = '02 · Temuan audit stok', BAB3 = '03 · Rencana tiga tahap', BAB4 = '04 · Biaya dan dampak';
 
@@ -43,7 +42,7 @@ function mockDashboard(file) {
   deck.cover({                                                        // [1] sampul
     type: 'Proposal kepada klien',
     title: 'Modernisasi sistem inventori gudang',
-    subtitle: 'Rencana tiga tahap untuk memangkas selisih stok dan mempercepat pengiriman',
+    subtitle: 'Rencana tiga tahap memangkas selisih stok',
     meta: 'Tim Engineering  ·  Neuronworks Indonesia  ·  November 2026',
     classification: 'Klasifikasi: Rahasia — hanya untuk PT Contoh Logistik',
   });
@@ -57,8 +56,8 @@ function mockDashboard(file) {
   });
 
   // ===== Bab 1 =====
-  deck.section({ number: '01', title: 'Latar belakang', description: 'Pertumbuhan pesanan online mengubah beban gudang.' });   // [3] pembatas bab
-  deck.chart({                                                        // grafik garis: seri fokus merah + label di ujung garis
+  deck.section({ title: 'Latar belakang' });   // kelompok slide di panel PowerPoint (tanpa slide pembatas)
+  deck.chart({                                                        // grafik garis: seri fokus biru + label di ujung garis
     chapter: BAB1, title: 'Pesanan online melampaui toko sejak Mei dan terus naik', type: 'line',
     labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt'],
     series: [
@@ -75,7 +74,7 @@ function mockDashboard(file) {
   });
 
   // ===== Bab 2 =====
-  deck.section({ number: '02', title: 'Temuan audit stok', description: 'Hasil audit tiga gudang selama Agustus sampai Oktober 2026.' });
+  deck.section({ title: 'Temuan audit stok' });
   deck.bullets({                                                      // [4] isi poin + panel Inti
     chapter: BAB2, title: 'Selisih stok berasal dari pencatatan manual, bukan kehilangan barang',
     bullets: [
@@ -117,7 +116,7 @@ function mockDashboard(file) {
   });
 
   // ===== Bab 3 =====
-  deck.section({ number: '03', title: 'Rencana tiga tahap', description: 'Lingkup, alur kerja baru, jadwal, dan arsitektur.' });
+  deck.section({ title: 'Rencana tiga tahap' });
   deck.process({                                                      // keyPoint: panel Inti satu baris di bawah diagram                                                      // alur langkah
     chapter: BAB3, title: 'Barang masuk tercatat dalam lima langkah, langkah ketiga kini otomatis',
     steps: [
@@ -231,11 +230,11 @@ function mockDashboard(file) {
     chapter: BAB3, title: 'Dasbor selisih menampilkan gudang bermasalah setiap pagi',
     image: gambar, alt: 'Tiruan dasbor selisih stok: tiga kartu ringkasan dan grafik batang selisih harian',
     caption: 'Gambar 1 · Rancangan dasbor selisih harian',
-    bullets: ['Kartu merah menandai gudang dengan selisih di atas batas', 'Grafik menunjukkan tren 10 hari terakhir', 'Kepala gudang menerima ringkasan lewat surel pukul 07.00'],
+    bullets: ['Kartu biru menandai gudang dengan selisih di atas batas', 'Grafik menunjukkan tren 10 hari terakhir', 'Kepala gudang menerima ringkasan lewat surel pukul 07.00'],
   });
 
   // ===== Bab 4 =====
-  deck.section({ number: '04', title: 'Biaya dan dampak', description: 'Hasil yang diharapkan dan waktu balik modal.' });
+  deck.section({ title: 'Biaya dan dampak' });
   deck.chart({                                                        // [7] kolom satu seri, satu batang disorot + panel angka
     chapter: BAB4, title: 'Selisih stok turun bertahap hingga di bawah 1% pada akhir tahap 3', type: 'column',
     labels: ['Sekarang', 'Tahap 1', 'Tahap 2', 'Tahap 3'], series: [{ name: 'Selisih stok (%)', values: [4.8, 2.6, 1.5, 0.8] }],
@@ -287,15 +286,16 @@ function mockDashboard(file) {
   });
 
   // ===== Penutup =====
-  deck.closing({                                                      // [10] penutup
-    chapter: '05 · Langkah berikutnya', title: 'Tiga keputusan yang kami perlukan bulan ini',
-    steps: [
-      { text: 'Setujui lingkup dan anggaran tahap 1', owner: 'Direksi PT Contoh Logistik  ·  20 November 2026' },
-      { text: 'Tetapkan satu kode barang untuk ketiga gudang', owner: 'Tim gudang + Neuronworks  ·  4 Desember 2026' },
-      { text: 'Mulai tahap 1 di ketiga gudang', owner: 'Neuronworks  ·  Januari 2027' },
+  deck.bullets({                                                      // langkah berikutnya: slide isi biasa sebelum penutup
+    title: 'Tiga keputusan yang kami perlukan bulan ini',
+    bullets: [
+      '**Setujui lingkup dan anggaran tahap 1** · Direksi PT Contoh Logistik, 20 November 2026',
+      '**Tetapkan satu kode barang untuk ketiga gudang** · Tim gudang + Neuronworks, 4 Desember 2026',
+      '**Mulai tahap 1 di ketiga gudang** · Neuronworks, Januari 2027',
     ],
-    contact: { name: 'Nama Penanggung Jawab', role: 'Project Manager · Neuronworks', email: 'nama@neuronworks.co.id', phone: '+62 21 0000 0000' },
+    keyPoint: 'Kontak: Nama Penanggung Jawab, Project Manager Neuronworks · nama@neuronworks.co.id',
   });
+  deck.closing();                                                     // penutup resmi: THANK YOU
 
   const file = await deck.save(out);
   fs.unlinkSync(gambar);

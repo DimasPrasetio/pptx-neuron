@@ -1,23 +1,24 @@
 # pptx-neuron
 
-Skill Claude untuk membuat presentasi PowerPoint (.pptx) dengan **desain Neuron** yang konsisten: logo Neuron, aksen merah `B3121B`, huruf Arial, motif tiga goresan dari simbol logo, judul berupa kalimat kesimpulan, tabel berheader gelap, serta footer berisi label dokumen dan nomor slide. Satu keluarga dengan skill Word `docx-neuron`: warna, huruf, dan logonya sama persis.
+Skill Claude untuk membuat presentasi PowerPoint (.pptx) dengan **desain resmi Neuron** yang konsisten, mengikuti deck resmi "Sosialisasi Pembuatan Laporan Evaluasi RL 1" (Desember 2026): huruf Lato (ditanam ke berkas), palet biru, logo "neuron · make it easy" di kanan atas, garis merah pendek di bawah judul, pola titik + logo "3.0 Start to Lead" di kiri bawah, sampul biru bergelombang, dan penutup "THANK YOU". Judul slide isi berupa kalimat kesimpulan.
 
-Desain Neuron sudah tertanam di skill (token warna, skala huruf, tata letak 10 jenis slide, logo); skill tidak membutuhkan file template eksternal apa pun.
+Desain resmi sudah tertanam di skill (token warna, skala huruf, tata letak, aset resmi di `assets/resmi/`, huruf di `assets/fonts/`); skill tidak membutuhkan file template eksternal apa pun. Dokumen Word memakai skill terpisah `docx-neuron`.
 
 ## Jenis slide
 
 | | Jenis | Kapan dipakai |
 |---|---|---|
 | 1 | Sampul | Halaman pertama: jenis dokumen, judul, penyusun, klasifikasi |
-| 2 | Agenda | Daftar bahasan; bisa diulang sebelum tiap bab dengan butir aktif disorot |
-| 3 | Pembatas bab | Pemisah bagian, latar gelap |
-| 4 | Isi poin | Kesimpulan + 3–5 alasan, panel "Inti" opsional |
-| 5 | Dua kolom | Perbandingan (sekarang vs usulan, opsi A vs B) |
-| 6 | Tabel | Data atau atribut yang dibandingkan |
-| 7 | Grafik | Kolom, batang, garis, donat, tumpuk 100%, kolom + target (grafik asli PowerPoint, bisa diedit) |
-| 8 | Gambar + keterangan | Tangkapan layar, foto, diagram |
-| 9 | Angka penting | 1–4 angka besar beserta artinya, dengan ikon opsional |
-| 10 | Penutup | Langkah berikutnya dan kontak |
+| 2 | Agenda | Daftar bahasan; bisa diulang dengan butir aktif disorot |
+| 3 | Isi poin | Kesimpulan + 3–5 alasan, panel "Inti" opsional |
+| 4 | Dua kolom | Perbandingan (sekarang vs usulan, opsi A vs B) |
+| 5 | Tabel | Data atau atribut yang dibandingkan |
+| 6 | Grafik | Kolom, batang, garis, donat, tumpuk 100%, kolom + target (grafik asli PowerPoint, bisa diedit) |
+| 7 | Gambar + keterangan | Tangkapan layar, foto, diagram |
+| 8 | Angka penting | 1–4 angka besar beserta artinya, dengan ikon opsional |
+| 9 | Penutup | "THANK YOU" di latar biru bergelombang (langkah berikutnya & kontak ditulis sebagai slide isi sebelumnya) |
+
+Seperti deck resmi, tidak ada slide pembatas bab: `section()` hanya mengelompokkan slide di panel PowerPoint.
 
 Ditambah visualisasi (semuanya bentuk asli PowerPoint, bisa diedit):
 
@@ -27,7 +28,7 @@ Ditambah visualisasi (semuanya bentuk asli PowerPoint, bisa diedit):
 | Infografis | angka besar + ikon, sebelum/sesudah, matriks prioritas 2×2, piramida konsep, corong data |
 | Diagram teknis | arsitektur konteks & kontainer (notasi C4), alur data |
 
-Aturannya satu: hanya satu hal merah per slide — yang disebut di judul — sisanya abu dan gelap. Contoh lengkap semua jenis: `node scripts/example.js`.
+Aturannya satu: hanya satu hal yang disorot biru tua per slide — yang disebut di judul — sisanya biru muda dan pucat. Merah hanya untuk garis pendek di bawah judul. Contoh lengkap semua jenis: `node scripts/example.js`.
 
 ## Prasyarat (preinstalled)
 
@@ -86,15 +87,16 @@ pptx-neuron/
 ├── SKILL.md                ← instruksi dan aturan desain untuk Claude
 ├── LICENSE.txt
 ├── THIRD_PARTY_NOTICES.txt ← lisensi pustaka open-source yang dibundel
-├── assets/logo_neuron.png  ← logo resmi (612x176, sama dengan docx-neuron, jangan diregangkan)
+├── assets/resmi/           ← aset resmi dari deck acuan: logo neuron (855x162), logo 3.0, latar sampul & isi, pola titik, pesawat kertas
+├── assets/fonts/           ← huruf Lato 2.015 biasa & tebal (SIL OFL 1.1, OFL.txt), ditanam ke setiap deck
 ├── assets/icons/lucide.json ← subset ikon Lucide (lisensi ISC)
 ├── scripts/
-│   ├── neuron_theme.js     ← modul desain Neuron (createDeck: cover, agenda, section, bullets, ...)
-│   ├── example.js          ← contoh presentasi lengkap: 10 jenis slide + semua visualisasi (titik awal presentasi baru)
+│   ├── neuron_theme.js     ← modul desain Neuron (createDeck: cover, agenda, bullets, ..., closing)
+│   ├── example.js          ← contoh presentasi lengkap: semua jenis slide + semua visualisasi (titik awal presentasi baru)
 │   ├── neuron_visuals.js   ← diagram proses, infografis, diagram teknis (dipakai neuron_theme.js)
 │   ├── neuron_icons.js     ← ikon garis Lucide sebagai bentuk asli PowerPoint
 │   ├── read_pptx.py        ← baca isi presentasi tanpa modul Python tambahan
-│   ├── render.sh           ← pratinjau: .pptx -> PDF -> JPEG per slide
+│   ├── render.sh           ← pratinjau: .pptx -> PDF -> JPEG per slide (memakai Lato dari assets/fonts)
 │   ├── setup.sh            ← pemasang satu perintah (Node.js; --full untuk pratinjau & alat edit)
 │   ├── check_prereqs.sh    ← pengecek prasyarat
 │   ├── sync.sh             ← salin master ke ~/.claude/skills/pptx-neuron
@@ -105,7 +107,7 @@ pptx-neuron/
 
 ## Pemakaian singkat
 
-Minta Claude: "buat presentasi Neuron tentang ..." atau "buat slide dengan pptx-neuron untuk ...". Untuk jenis presentasi lain (proposal, laporan, pelatihan) yang berubah hanya label jenis di sampul, label footer, dan isi. Aturan desain lengkap dan contoh kode ada di `SKILL.md`.
+Minta Claude: "buat presentasi Neuron tentang ..." atau "buat slide dengan pptx-neuron untuk ...". Untuk jenis presentasi lain (proposal, laporan, pelatihan) yang berubah hanya label jenis di sampul dan isi. Logo tema tahunan "3.0" bisa dimatikan dengan `createDeck({ tema30: false })`. Aturan desain lengkap dan contoh kode ada di `SKILL.md`.
 
 ## Tips agar optimal
 

@@ -1,6 +1,6 @@
 // Uji ikon garis (scripts/neuron_icons.js):  node tests/ikon.js <folder-keluaran>
 // (a) unit test pengurai SVG, (b) deck contoh semua ikon → <folder>/ikon.pptx (ukuran 0,4" dan 0,8", putih di atas
-// persegi 1F2937, ukuran besar untuk memeriksa busur/titik) + <folder>/ikon-bulat.pptx (pasca-proses roundIconLines).
+// persegi 183653, ukuran besar untuk memeriksa busur/titik) + <folder>/ikon-bulat.pptx (pasca-proses roundIconLines).
 // Keluar ≠ 0 bila gagal.
 const assert = require('assert');
 const fs = require('fs');
@@ -141,16 +141,16 @@ const bez = (p0, g, t) => {
     I.icon(s, 'building-2', { x: 0, y: 0, size: 0.8, color: '#ffffff', stroke: 1.5, objectName: 'x', altText: 'Gedung' });
     const [t0, o0] = calls[0], o1 = calls[1][1];
     assert.strictEqual(t0, 'custGeom');
-    assert.deepStrictEqual([o0.x, o0.y, o0.w, o0.h, o0.line, o0.objectName, o0.fill], [1, 2, 0.4, 0.4, { color: '1F2937', width: 2.4 }, 'ikon-user', undefined]);
+    assert.deepStrictEqual([o0.x, o0.y, o0.w, o0.h, o0.line, o0.objectName, o0.fill], [1, 2, 0.4, 0.4, { color: '183653', width: 2.4 }, 'ikon-user', undefined]);
     assert.deepStrictEqual([o1.line, o1.objectName, o1.altText], [{ color: 'FFFFFF', width: 1.5 }, 'x', 'Gedung']);
     assert(o0.points[0].moveTo && o0.points.every((p) => p.close || (p.x >= -0.01 && p.x <= 0.41 && p.y >= -0.01 && p.y <= 0.41)));
     ok(`${I.ICON_NAMES.length} ikon terurai dalam grid; opsi icon() (tebal ${o0.line.width} pt di 0,4", warna, objectName, alias)`);
   }
   {
-    const xml = '<p:sp><p:nvSpPr><p:cNvPr id="2" name="ikon-user"/></p:nvSpPr><p:spPr><a:ln w="30480"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill><a:prstDash val="solid"/></a:ln></p:spPr></p:sp>'
+    const xml = '<p:sp><p:nvSpPr><p:cNvPr id="2" name="ikon-user"/></p:nvSpPr><p:spPr><a:ln w="30480"><a:solidFill><a:srgbClr val="183653"/></a:solidFill><a:prstDash val="solid"/></a:ln></p:spPr></p:sp>'
       + '<p:sp><p:nvSpPr><p:cNvPr id="3" name="kotak"/></p:nvSpPr><p:spPr><a:ln w="12700"><a:prstDash val="solid"/></a:ln></p:spPr></p:sp>';
     const r = I.roundIconLines(xml);
-    assert(r.includes('<a:ln w="30480" cap="rnd"><a:solidFill><a:srgbClr val="1F2937"/></a:solidFill><a:prstDash val="solid"/><a:round/></a:ln>'));
+    assert(r.includes('<a:ln w="30480" cap="rnd"><a:solidFill><a:srgbClr val="183653"/></a:solidFill><a:prstDash val="solid"/><a:round/></a:ln>'));
     assert(r.includes('<a:ln w="12700"><a:prstDash val="solid"/></a:ln>'), 'shape lain tidak disentuh');
     assert.strictEqual(I.roundIconLines(r), r, 'idempoten');
     ok('roundIconLines: cap="rnd" + <a:round/> hanya untuk shape ikon-…, idempoten');
@@ -174,9 +174,9 @@ const bez = (p0, g, t) => {
     });
     return s;
   };
-  grid('Ikon 0,4" · 1F2937', 0.4, 0.9, 1.4, 1.0);
-  grid('Ikon 0,8" · 1F2937', 0.8, 0.9, 1.6, 0.75);
-  grid('Ikon 0,4" putih di atas persegi 1F2937', 0.4, 0.9, 1.4, 1.0, { dark: true });
+  grid('Ikon 0,4" · 183653', 0.4, 0.9, 1.4, 1.0);
+  grid('Ikon 0,8" · 183653', 0.8, 0.9, 1.6, 0.75);
+  grid('Ikon 0,4" putih di atas persegi 183653', 0.4, 0.9, 1.4, 1.0, { dark: true });
   // detail: busur, titik, lingkaran
   const detail = ['triangle-alert', 'server', 'smartphone', 'database', 'globe', 'settings', 'cloud', 'handshake', 'rocket', 'users'];
   const s4 = deck.pres.addSlide();
@@ -202,13 +202,13 @@ const bez = (p0, g, t) => {
   const sps = s1.match(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<\/p:sp>/g).filter((x) => /name="ikon-/.test(x));
   assert.strictEqual(sps.length, names.length);
   for (const sp of sps) {
-    assert(/<a:custGeom>/.test(sp) && /<\/a:custGeom><a:noFill\/><a:ln w="30480"[^>]*><a:solidFill><a:srgbClr val="1F2937"\/>/.test(sp), 'custGeom tanpa isian, garis 2,4 pt 1F2937');
+    assert(/<a:custGeom>/.test(sp) && /<\/a:custGeom><a:noFill\/><a:ln w="30480"[^>]*><a:solidFill><a:srgbClr val="183653"\/>/.test(sp), 'custGeom tanpa isian, garis 2,4 pt 183653');
     assert.strictEqual((sp.match(/<a:path /g) || []).length, 1);
   }
   const s3 = await z.file('ppt/slides/slide3.xml').async('string');
   assert.strictEqual((s3.match(/name="ikon-[^"]*"[\s\S]*?<a:ln w="30480"[^>]*><a:solidFill><a:srgbClr val="FFFFFF"\/>/g) || []).length, names.length, 'ikon putih di latar gelap');
   const b1 = await (await JSZip.loadAsync(fs.readFileSync(bulat))).file('ppt/slides/slide1.xml').async('string');
   assert.strictEqual((b1.match(/cap="rnd"/g) || []).length, names.length);
-  ok(`deck ${path.basename(file)} (4 slide: ${names.length} ikon × 3 + ${detail.length} detail) + ikon-bulat.pptx; XML: 1 custGeom/ikon, noFill, garis 1F2937`);
+  ok(`deck ${path.basename(file)} (4 slide: ${names.length} ikon × 3 + ${detail.length} detail) + ikon-bulat.pptx; XML: 1 custGeom/ikon, noFill, garis 183653`);
   console.log(`Ikon: ${n} uji lulus → ${file}`);
 })().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });

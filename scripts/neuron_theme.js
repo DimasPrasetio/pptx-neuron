@@ -1,9 +1,10 @@
-// Desain presentasi Neuron (PowerPoint 16:9).
-// Hanya DESAIN: warna, huruf, tata letak, logo, motif Tiga Goresan, footer. Isi slide selalu dari pemanggil.
-// Token sama persis dengan docx-neuron/scripts/neuron_theme.js; tata letak dari brief desain (riset 2026-11-05,
-// revisi skala huruf 2026-11-05: judul aksi 22 pt, isi 14 pt).
+// Desain presentasi Neuron (PowerPoint 16:9) — mengikuti template resmi Neuron (acuan: deck "Sosialisasi Pembuatan
+// Laporan Evaluasi RL 1", 2026-12): huruf Lato, palet biru, logo "neuron · make it easy" kanan atas, garis merah pendek di
+// bawah judul, pola titik + logo 3.0 kiri bawah, sampul & penutup biru bergelombang. Hanya DESAIN; isi selalu dari pemanggil.
+// Posisi elemen resmi diambil dari deck acuan (kanvas 13,33") dan diskalakan x0,75 ke kanvas 10".
 //
-// Sepuluh jenis slide: cover, agenda, section, bullets, twoColumn, table, chart, image, stats, closing.
+// Jenis slide: cover, agenda, bullets, twoColumn, table, chart, image, stats, closing (+ visual di neuron_visuals.js).
+// Template resmi tanpa slide pembatas bab: section() hanya mengelompokkan slide di panel PowerPoint.
 const fs = require('fs');
 const path = require('path');
 // pptxgenjs dibundel di scripts/vendor (tanpa npm install). Bila bundel hilang, jatuh ke paket terpasang.
@@ -12,46 +13,60 @@ const PptxGenJS = loadPptx();
 // jszip ikut di bundel (PptxGenJS.JSZip); pada paket npm biasa, ambil jszip yang terpasang di samping pptxgenjs.
 const JSZip = PptxGenJS.JSZip || require(require.resolve('jszip', { paths: [require.resolve('pptxgenjs')] }));
 
-const LOGO_PATH = path.join(__dirname, '..', 'assets', 'logo_neuron.png');
-const LOGO_RATIO = 612 / 176;   // 3,477 : 1 — jangan diregangkan; latar logo putih opak → hanya di area putih
-// Ruang putih di dalam berkas logo (diukur dari piksel): tinta mulai 4,41% dari kiri, berakhir 8,66% dari kanan,
-// 22,73% dari atas, 19,89% dari bawah. Dipakai agar TINTA logo sejajar margin, bukan kotak gambarnya.
-const LOGO_PAD = { l: 0.0441, r: 0.0866, t: 0.2273, b: 0.1989 };
+// ---------- aset resmi (assets/resmi, diambil apa adanya dari deck acuan; jangan diregangkan) ----------
+const ASSET = (...p) => path.join(__dirname, '..', 'assets', ...p);
+const LOGO_PATH = ASSET('resmi', 'logo-neuron.png');          // "neuron · make it easy", latar transparan, 855x162
+const LOGO_RATIO = 855 / 162;
+const RESMI = {
+  latarSampul: ASSET('resmi', 'latar-sampul.png'),   // biru bergelombang: sampul (penuh) dan penutup (bagian atas)
+  latarIsi: ASSET('resmi', 'latar-isi.png'),         // gradasi biru lembut di bagian atas slide isi
+  polaTitik: ASSET('resmi', 'pola-titik.png'),       // pola titik pucat kiri bawah slide isi
+  logo30: ASSET('resmi', 'logo-30.png'),             // "3.0 START TO LEAD" kiri bawah slide isi (1987x577)
+  logo30Putih: ASSET('resmi', 'logo-30-putih.png'),  // "3.0 NEURON START TO LEAD" putih di sampul (1080x210)
+  logo30Lengkap: ASSET('resmi', 'logo-30-lengkap.png'), // versi berwarna di pita putih penutup (2048x378)
+  pesawat: ASSET('resmi', 'pesawat-kertas.xml'),     // ikon pesawat kertas penutup (bentuk native, disisipkan saat save)
+};
+// Huruf Lato (SIL OFL 1.1, assets/fonts/OFL.txt) ditanam ke berkas saat save agar tampil sama di komputer tanpa Lato.
+const FONT_FILES = [{ file: ASSET('fonts', 'Lato-Regular.ttf'), tag: 'regular' }, { file: ASSET('fonts', 'Lato-Bold.ttf'), tag: 'bold' }];
 
-// ---------- token desain (sama dengan docx-neuron) ----------
-const ACC = 'B3121B';       // merah logo: label bab, Tiga Goresan, sorotan data (maks. 2 elemen merah per slide isi)
-const ACC_DARK = '7F0D14';  // turunan B3121B x 0,71: hanya goresan ke-2 motif
-const INK = '1F2937';       // judul; latar pembatas bab
-const MUTED = '5B6470';     // sekunder: sumber, footer, keterangan
-const TEXT = '111111';      // teks isi
-const RULE = 'C9CDD3';      // garis tabel/grafik; teks hanya di latar gelap
-const HEAD_FILL = '2B3440'; // header tabel
-const ZEBRA = 'F4F5F7';     // baris selang-seling, panel
-const GREY = '8C939D';      // turunan: seri pembanding grafik (bukan teks)
+// ---------- token desain (warna dari deck acuan) ----------
+const ACC = '2F5496';       // biru sorotan: SATU hal yang disorot per slide (data, langkah aktif), header tabel, kartu
+const RED = 'FF0000';       // garis aksen pendek di bawah judul — satu-satunya merah di slide isi
+const TITLE = '000000';     // judul slide isi (hitam tebal, seperti deck acuan)
+const INK = '183653';       // biru tua: subjudul, angka besar, simpul diagram, seri netral
+const MUTED = '455A6C';     // sekunder: sumber, keterangan, nomor slide
+const TEXT = '263746';      // teks isi
+const RULE = 'BACBD8';      // garis tabel/pemisah
+const HEAD_FILL = ACC;      // header tabel
+const ZEBRA = 'EEF3F8';     // baris selang-seling, panel
+const LIGHT = '58A1C7';     // biru muda: seri/batang pembanding (deck acuan: batang "30 menit")
+const GREY = '9EBACF';      // biru pucat: garis penghubung diagram, bentuk netral, seri ke-3 (nama lama dipertahankan)
+const PEACH = 'FBE5D6';     // subjudul sampul (deck acuan: accent2 20%)
+const SNOW = 'F2F2F2';      // judul sampul & penutup (putih 95%)
 const WHITE = 'FFFFFF';
-const FONT = 'Arial';
+const FONT = 'Lato';
 const LANG = 'id-ID';
-// Urutan warna seri grafik: seri fokus merah, sisanya gelap → abu (maks. 4 seri; lebih → gabung "Lainnya").
-// (riset visualisasi V2, model "sorot + netral"): fokus merah → abu → gelap → sedang. B3121B dan 5B6470 hampir sama
-// terangnya (rasio 1,16) → tidak boleh bersebelahan. Maks. 4 warna data per grafik.
-const SERIES = [ACC, GREY, INK, MUTED];
-const NEUTRAL = [INK, GREY, MUTED];   // multi-seri tanpa fokus
+// Urutan warna seri grafik, model "sorot + netral": fokus biru tua, sisanya biru muda → pucat → abu-biru (maks. 4 seri).
+const SERIES = [ACC, LIGHT, GREY, MUTED];
+const NEUTRAL = [INK, LIGHT, GREY];   // multi-seri tanpa fokus
+const LIGHTS = [LIGHT, GREY, RULE];   // isian terang: teks di atasnya gelap (INK), bukan putih
 
 // Tema PowerPoint (pemilih warna di PowerPoint menampilkan palet Neuron).
 const THEME = {
   name: 'Neuron', headFontFace: FONT, bodyFontFace: FONT,
-  colors: { dk1: TEXT, lt1: WHITE, dk2: INK, lt2: ZEBRA, accent1: ACC, accent2: INK, accent3: MUTED, accent4: GREY,
-    accent5: HEAD_FILL, accent6: ACC_DARK, hlink: ACC, folHlink: MUTED },
+  colors: { dk1: TEXT, lt1: WHITE, dk2: INK, lt2: ZEBRA, accent1: ACC, accent2: LIGHT, accent3: GREY, accent4: MUTED,
+    accent5: INK, accent6: RED, hlink: ACC, folHlink: MUTED },
 };
 
 // ---------- grid (inci, kanvas 10 x 5,625) ----------
 const M = 0.5, W = 9.0, GAP = 0.3;
-const Z = { chapterY: 0.45, titleY: 0.72, titleH: 0.75, bodyY: 1.65, bodyEnd: 4.75, sourceY: 4.72, footerY: 5.12 };
-// Skala huruf (pt) pada kanvas 10". Setara x1,33 di kanvas lebar 13,33" — judul 22 pt ~ 29 pt, isi 14 pt ~ 19 pt.
-// Revisi 2026-11-05: skala v1 (judul 36, isi 16) dinilai pengguna terlalu besar / kurang profesional.
-const TYPE = { coverTitle: 30, sectionNum: 40, sectionTitle: 28, title: 22, stat: 40, statOne: 54, keyValue: 32,
-  subhead: 15, coverSub: 14, body: 14, key: 14, table: 12, tableDense: 11, small: 11, chart: 10, label: 10,
-  meta: 11, source: 9, footer: 9,
+// Judul slide isi menempel ke bawah kotaknya (0,08–0,66") sehingga garis merah selalu di posisi tetap (0,82"),
+// baik judul 1 maupun 2 baris; lebar judul berhenti sebelum logo kanan atas.
+const Z = { titleY: 0.08, titleH: 0.58, titleW: 7.35, redY: 0.82, bodyY: 1.3, bodyEnd: 4.75, sourceY: 4.78, footerY: 5.25 };
+// Skala huruf (pt) pada kanvas 10" (= deck acuan x0,75): judul slide isi 18 (acuan 24), isi 14, sampul 40 (acuan 54).
+const TYPE = { coverTitle: 40, coverSub: 24, coverType: 11, closing: 66, title: 18, stat: 40, statOne: 54, keyValue: 32,
+  subhead: 15, body: 14, key: 14, table: 12, tableDense: 11, small: 11, chart: 10, label: 10,
+  meta: 12, source: 9, footer: 9,
   // visualisasi (V3): nama simpul/langkah 12, deskripsi/label 10, tag/label garis 9, nomor lingkaran 11, pita fase 11
   v: { node: 12, desc: 10, tag: 9, num: 11, ribbon: 11, kpi: 24, compare: 24 } };
 const col = (n) => n * 0.475 + (n - 1) * 0.3;          // lebar n kolom dari grid 12 kolom
@@ -70,7 +85,8 @@ const rich = (s, o = {}) => nb(s).split('**').map((seg, k) => [seg, k % 2 === 1]
 const plain = (s) => String(s).replace(/\*\*/g, '');
 const base = (o = {}) => ({ fontFace: FONT, lang: LANG, isTextBox: true, margin: 0, ...o });
 
-// Perkiraan kasar jumlah baris Arial (lebar rata-rata huruf 0,5 em; tebal 0,55 em). Hanya untuk PERINGATAN
+// Perkiraan kasar jumlah baris (lebar rata-rata huruf 0,5 em; tebal 0,55 em — Lato rata-rata 0,46/0,47 em, jadi sedikit
+// konservatif). Hanya untuk PERINGATAN
 // teks meluap — verifikasi akhir tetap lewat render.
 const lines = (s, wIn, pt, bold = false) => Math.max(1, Math.ceil((plain(s).length * pt * (bold ? 0.55 : 0.5)) / 72 / wIn));
 const warn = (msg) => console.warn(`[neuron_theme] ${msg}`);
@@ -80,22 +96,25 @@ function checkFit(kind, texts, wIn, pt, hIn, { spacing = 1.15, paraAfterPt = 8, 
   if (need > hIn) warn(`${kind}: teks diperkirakan ${need.toFixed(2)}" tinggi, ruang ${hIn.toFixed(2)}" — persingkat atau pecah slide.`);
 }
 const textH = (t, wIn, pt, { spacing = 1.15, bold = false } = {}) => (lines(t, wIn, pt, bold) * pt * 1.2 * spacing) / 72;
+// Judul: baris dihitung tepat (pembungkusan per kata dengan lebar huruf Lato), karena posisi & pemecahannya terlihat.
+const { wrapLines } = require('./neuron_visuals.js');
+const tlines = (s, wIn, pt) => wrapLines(plain(s), wIn, pt, true);
 // Pecah judul 2 baris secara seimbang (hindari satu kata yatim di baris kedua).
 function balance(t, wIn, pt) {
   const str = plain(t);
-  if (str.includes('\n') || lines(str, wIn, pt, true) !== 2) return t;
+  if (str.includes('\n') || tlines(str, wIn, pt) !== 2) return t;
   const words = String(t).split(' ');
   let best = null;
   for (let k = 1; k < words.length; k++) {
     const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
-    if (lines(a, wIn, pt, true) > 1 || lines(b, wIn, pt, true) > 1) continue;
+    if (tlines(a, wIn, pt) > 1 || tlines(b, wIn, pt) > 1) continue;
     const d = Math.abs(plain(a).length - plain(b).length);
     if (!best || d < best.d) best = { d, t: `${a}\n${b}` };
   }
   return best ? best.t : t;
 }
 function checkTitle(kind, t) {
-  if (lines(t, W, TYPE.title, true) > 2) warn(`${kind}: judul "${plain(t).slice(0, 40)}…" lebih dari 2 baris — persingkat (± 90 karakter).`);
+  if (tlines(t, Z.titleW, TYPE.title) > 2) warn(`${kind}: judul "${plain(t).slice(0, 40)}…" lebih dari 2 baris — persingkat (± 130 karakter).`);
   if (/\.\s*$/.test(plain(t))) warn(`${kind}: judul diakhiri titik — hapus titiknya.`);
 }
 
@@ -119,22 +138,54 @@ function imageInfo(buf, file) {
   throw new Error(`[neuron_theme] image: ${file} bukan PNG/JPEG yang valid.`);
 }
 
-// ---------- motif Tiga Goresan (dari simbol logo) ----------
-// Tiga jajaran genjang ramping condong ±20° (bawah-kiri -> atas-kanan). Dekoratif; dibuat terakhir (urutan baca).
-function strokes(slide, { x, y, h, sw, colors, transparency = [0, 0, 0], name = 'motif-neuron' }) {
-  const slant = h * Math.tan((20 * Math.PI) / 180);
-  const gap = sw * 0.6;
-  colors.forEach((c, i) => {
-    slide.addShape('custGeom', {
-      x: x + i * (sw + gap), y, w: slant + sw, h, objectName: `${name}-${i + 1}`, altText: '',
-      fill: { color: c, transparency: transparency[i] }, line: { type: 'none' },
-      points: [{ x: 0, y: h }, { x: slant, y: 0 }, { x: slant + sw, y: 0 }, { x: sw, y: h }, { close: true }],
-    });
-  });
-  return slant + 3 * sw + 2 * gap;   // lebar total
+// ---------- huruf tertanam ----------
+// PowerPoint menyimpan huruf tertanam sebagai ppt/fonts/*.fntdata berformat EOT (Embedded OpenType). Di sini dibuat EOT
+// versi 0x00020001 tanpa kompresi dan tanpa subset: header (metadata dari tabel OS/2, head, name) + TTF utuh.
+const eotCache = new Map();
+function eotFor(file) {
+  if (eotCache.has(file)) return eotCache.get(file);
+  const ttf = fs.readFileSync(file);
+  const tab = {};
+  for (let i = 0; i < ttf.readUInt16BE(4); i++) { const o = 12 + i * 16; tab[ttf.toString('latin1', o, o + 4)] = ttf.readUInt32BE(o + 8); }
+  if (!tab['OS/2'] || !tab.head || !tab.name) throw new Error(`[neuron_theme] huruf ${file} bukan TrueType yang lengkap.`);
+  const os2 = tab['OS/2'], nm = tab.name, strBase = nm + ttf.readUInt16BE(nm + 4), names = {};
+  for (let i = 0; i < ttf.readUInt16BE(nm + 2); i++) {
+    const r = nm + 6 + i * 12, [pid, eid, lid, nid, len, off] = [0, 2, 4, 6, 8, 10].map((k) => ttf.readUInt16BE(r + k));
+    if (pid === 3 && eid === 1 && lid === 0x409 && [1, 2, 4, 5].includes(nid) && !names[nid]) names[nid] = Buffer.from(ttf.subarray(strBase + off, strBase + off + len)).swap16();   // UTF-16BE → LE
+  }
+  const u16 = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v); return b; };
+  const sized = (b = Buffer.alloc(0)) => Buffer.concat([u16(b.length), b]);
+  const fixed = Buffer.alloc(82);   // EOTSize … Reserved4 + Padding1
+  fixed.writeUInt32LE(ttf.length, 4); fixed.writeUInt32LE(0x00020001, 8); fixed.writeUInt32LE(0, 12);
+  ttf.copy(fixed, 16, os2 + 32, os2 + 42);                          // PANOSE
+  fixed[26] = 1;                                                     // DEFAULT_CHARSET
+  fixed[27] = ttf.readUInt16BE(os2 + 62) & 1 ? 1 : 0;                // miring (fsSelection bit 0)
+  fixed.writeUInt32LE(ttf.readUInt16BE(os2 + 4), 28);                // usWeightClass
+  fixed.writeUInt16LE(ttf.readUInt16BE(os2 + 8), 32);                // fsType (Lato: 0 = boleh ditanam)
+  fixed.writeUInt16LE(0x504c, 34);                                   // MagicNumber
+  for (let k = 0; k < 4; k++) fixed.writeUInt32LE(ttf.readUInt32BE(os2 + 42 + 4 * k), 36 + 4 * k);   // ulUnicodeRange1–4
+  for (let k = 0; k < 2; k++) fixed.writeUInt32LE(ttf.readUInt32BE(os2 + 78 + 4 * k), 52 + 4 * k);   // ulCodePageRange1–2
+  fixed.writeUInt32LE(ttf.readUInt32BE(tab.head + 8), 60);           // checkSumAdjustment
+  const pad = u16(0);
+  const out = Buffer.concat([fixed, sized(names[1]), pad, sized(names[2]), pad, sized(names[5]), pad, sized(names[4]), pad, u16(0), ttf]);
+  out.writeUInt32LE(out.length, 0);
+  eotCache.set(file, out);
+  return out;
 }
-const MINI = { h: 0.16, sw: 0.035 };
-const miniStrokes = (slide, x, y, name = 'motif-mini') => strokes(slide, { x, y, ...MINI, colors: [ACC, ACC_DARK, INK], name });
+
+// Pesawat kertas penutup: penanda bernama "pesawat-kertas" diganti grup bentuk resmi (assets/resmi/pesawat-kertas.xml)
+// dengan posisi & ukuran penanda (koordinat anak grup tetap, jadi bentuknya ikut terskala).
+function insertPlane(xml) {
+  const at = xml.indexOf('name="pesawat-kertas"');
+  const a = xml.lastIndexOf('<p:sp>', at), b = xml.indexOf('</p:sp>', at) + '</p:sp>'.length;
+  const pos = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(xml.slice(a, b));
+  if (a < 0 || !pos) throw new Error('[neuron_theme] penanda pesawat-kertas rusak.');
+  let k = 0;
+  const grp = fs.readFileSync(RESMI.pesawat, 'utf8').trim()
+    .replace(/<a:off x="-?\d+" y="-?\d+"\/><a:ext cx="\d+" cy="\d+"\/>/, `<a:off x="${pos[1]}" y="${pos[2]}"/><a:ext cx="${pos[3]}" cy="${pos[4]}"/>`)
+    .replace(/(<p:cNvPr id="\d+" name=")[^"]*(")/g, (m, p, q) => `${p}pesawat-kertas${k++ ? `-${k - 1}` : ''}${q}`);
+  return xml.slice(0, a) + grp + xml.slice(b);
+}
 
 // Penyelesaian berkas setelah pptxgenjs menulis (satu kali buka-tutup zip):
 // 1. pptxgenjs 4.0.1 menulis <a:pPr> untuk SETIAP run, sehingga paragraf ber-run banyak (mis. '**tebal**' di tengah
@@ -145,15 +196,17 @@ const miniStrokes = (slide, x, y, name = 'motif-mini') => strokes(slide, { x, y,
 // 3b. Ikon (shape bernama "ikon-…") diberi ujung & sambungan garis bulat seperti Lucide.
 // 4. Tema: palet warna, nama tema, dan nama skema huruf Neuron ditulis ke ppt/theme/theme*.xml
 //    (pptxgenjs hanya menulis huruf; tanpa ini warna skema = palet Office).
+// 5. Penanda "pesawat-kertas" di slide penutup diganti grup bentuk resmi (insertPlane).
+// 6. Huruf Lato biasa & tebal ditanam (ppt/fonts/*.fntdata + <p:embeddedFontLst>), kecuali embedFonts: false.
 const SLOTS = ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
-async function finalize(file) {
+async function finalize(file, { embedFonts = true } = {}) {
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
   const pPr = /(<\/a:r>|<a:br\/>|<\/a:fld>)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)/g;
   const edit = async (name, fn) => { const xml = await zip.file(name).async('string'); const out = fn(xml); if (out !== xml) zip.file(name, out); };
   for (const name of Object.keys(zip.files)) {
     if (/^ppt\/(slides|slideLayouts|slideMasters)\/[^/]+\.xml$/.test(name)) {
       await edit(name, (xml) => {
-        let x = xml, prev;
+        let x = xml.includes('name="pesawat-kertas"') ? insertPlane(xml) : xml, prev;
         do { prev = x; x = x.replace(pPr, '$1'); } while (x !== prev);
         let id = 0;
         x = x.replace(/(<p:cNvPr\b[^>]*?\bid=")\d+(")/g, (m, a, b) => `${a}${++id}${b}`);
@@ -176,6 +229,22 @@ async function finalize(file) {
           .replace(/(<a:fontScheme\b[^>]*?\bname=")[^"]*(")/, `$1${THEME.name}$2`);
       });
     }
+  }
+  if (embedFonts) {
+    const ids = FONT_FILES.map((f, i) => {
+      zip.file(`ppt/fonts/neuron-lato-${f.tag}.fntdata`, eotFor(f.file));
+      return `rIdNeuronFont${i + 1}`;
+    });
+    await edit('ppt/_rels/presentation.xml.rels', (xml) => xml.replace('</Relationships>', FONT_FILES.map((f, i) =>
+      `<Relationship Id="${ids[i]}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/neuron-lato-${f.tag}.fntdata"/>`).join('') + '</Relationships>'));
+    await edit('[Content_Types].xml', (xml) => (/Extension="fntdata"/.test(xml) ? xml
+      : xml.replace('<Default ', '<Default Extension="fntdata" ContentType="application/x-fontdata"/><Default ')));
+    await edit('ppt/presentation.xml', (xml) => {
+      if (!/<p:notesSz\b[^>]*\/>/.test(xml)) throw new Error('[neuron_theme] presentation.xml tanpa <p:notesSz>; huruf tidak bisa ditanam.');
+      const lst = `<p:embeddedFontLst><p:embeddedFont><p:font typeface="${FONT}" panose="020F0502020204030203" pitchFamily="34" charset="0"/>`
+        + `<p:regular r:id="${ids[0]}"/><p:bold r:id="${ids[1]}"/></p:embeddedFont></p:embeddedFontLst>`;
+      return xml.replace(/<p:presentation\b(?![^>]*embedTrueTypeFonts)/, '<p:presentation embedTrueTypeFonts="1"').replace(/(<p:notesSz\b[^>]*\/>)/, `$1${lst}`);
+    });
   }
   fs.writeFileSync(file, await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
 }
@@ -214,68 +283,65 @@ function loadIcons() {
 }
 
 // ---------- deck ----------
+// tema30: tampilkan logo "3.0 Start to Lead" (kiri bawah slide isi, sampul, penutup). Bila tema 3.0 berakhir, cukup
+// createDeck({ tema30: false }) — atau ubah bawaannya di sini — dan logo utama neuron dipakai di sampul & penutup.
+// embedFonts: tanam huruf Lato ke berkas (bawaan; menambah ± 1,3 MB).
 function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indonesia', company = 'Neuronworks Indonesia',
-  footerLabel = '' } = {}) {
+  footerLabel = '', tema30 = true, embedFonts = true } = {}) {
   const pres = new PptxGenJS();
   pres.layout = 'LAYOUT_16x9';
   pres.title = title; pres.author = author;
   pres.company = xmlEsc(company);   // ditulis tanpa escape oleh pptxgenjs
   pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
+  if (footerLabel) warn('createDeck: footerLabel tidak lagi ditampilkan — template resmi tanpa label dokumen di footer.');
 
-  const titlePh = (o) => ({ placeholder: { options: { name: 'title', type: 'title', fontFace: FONT, bold: true, color: INK,
-    valign: 'top', align: 'left', margin: 0, lang: LANG, lineSpacingMultiple: 0.9, ...o }, text: '' } });
-  // logoAt({ left | right, top | middle | bottom, w }): posisi berdasarkan tepi TINTA logo.
-  const logoAt = ({ left, right, top, middle, bottom, w }) => {
-    const h = w / LOGO_RATIO;
-    const x = left !== undefined ? left - LOGO_PAD.l * w : right - w + LOGO_PAD.r * w;
-    const y = top !== undefined ? top - LOGO_PAD.t * h
-      : bottom !== undefined ? bottom - h + LOGO_PAD.b * h : middle - ((LOGO_PAD.t + 1 - LOGO_PAD.b) / 2) * h;
-    return { image: { path: LOGO_PATH, x, y, w, h, altText: 'Logo Neuron' } };
-  };
-  const footerText = footerLabel ? [{ text: { text: footerLabel, options: base({ x: M, y: Z.footerY, w: 5.5, h: 0.22, fontSize: TYPE.footer, color: MUTED, valign: 'middle' }) } }] : [];
-  const slideNo = (color) => ({ x: 7.75, y: Z.footerY, w: 0.6, h: 0.22, fontFace: FONT, fontSize: TYPE.footer, color, align: 'right' });
+  const titlePh = (o) => ({ placeholder: { options: { name: 'title', type: 'title', fontFace: FONT, bold: true, color: TITLE,
+    valign: 'bottom', align: 'left', margin: 0, lang: LANG, lineSpacingMultiple: 0.9, ...o }, text: '' } });
+  const img = (p, x, y, w, h, alt = '') => ({ image: { path: p, x, y, w, h, altText: alt } });
+  const slideNo = { x: 9.0, y: Z.footerY, w: 0.6, h: 0.2, fontFace: FONT, fontSize: TYPE.footer, color: MUTED, align: 'right' };
 
   // Layout (pptxgenjs menyebutnya "slide master"; di PowerPoint menjadi layout di bawah satu master).
-  pres.defineSlideMaster({ title: 'NEURON_SAMPUL', background: { color: WHITE },
-    objects: [logoAt({ left: M, top: M, w: 1.9 }), titlePh({ x: M, y: 2.1, w: 6.4, h: 1.0, fontSize: TYPE.coverTitle })] });
-  pres.defineSlideMaster({ title: 'NEURON_ISI', background: { color: WHITE }, margin: [0.5, 0.5, 0.75, 0.5],
-    slideNumber: slideNo(MUTED),
-    objects: [titlePh({ x: M, y: Z.titleY, w: W, h: Z.titleH, fontSize: TYPE.title }), ...footerText,
-      logoAt({ right: M + W, middle: Z.footerY + 0.11, w: 0.95 })] });
-  // Pembatas bab: latar gelap, tanpa logo (logo berlatar putih opak), tanpa label dokumen.
-  pres.defineSlideMaster({ title: 'NEURON_BAB', background: { color: INK }, slideNumber: { ...slideNo(RULE), x: M, align: 'left', margin: [0, 0, 0, 0] },
-    objects: [titlePh({ x: M, y: 2.35, w: 6.2, h: 1.0, fontSize: TYPE.sectionTitle, color: WHITE })] });
-  // Penutup: latar putih, judul di posisi slide isi, logo besar kanan bawah, tanpa footer.
+  // Sampul: latar biru bergelombang penuh; judul, subjudul, garis, dan logo ditaruh per slide oleh cover().
+  pres.defineSlideMaster({ title: 'NEURON_SAMPUL', background: { color: '4381BC' },
+    objects: [img(RESMI.latarSampul, 0, 0, 10, 5.625), titlePh({ x: 0.38, y: 1.36, w: 8.1, h: 1.2, fontSize: TYPE.coverTitle, color: SNOW })] });
+  // Isi: gradasi atas, logo neuron kanan atas, pola titik (+ logo 3.0) kiri bawah, nomor slide kanan bawah.
+  pres.defineSlideMaster({ title: 'NEURON_ISI', background: { color: WHITE }, margin: [0.5, 0.5, 0.75, 0.5], slideNumber: slideNo,
+    objects: [img(RESMI.latarIsi, 0, 0, 10, 2.5675), img(RESMI.polaTitik, -0.275, 4.147, 1.895, 1.516),
+      ...(tema30 ? [img(RESMI.logo30, 0.118, 5.016, 1.605, 0.466, 'Logo 3.0 Start to Lead')] : []),
+      img(LOGO_PATH, 8.027, 0.191, 1.724, 1.724 / LOGO_RATIO, 'Logo Neuron'),
+      titlePh({ x: M, y: Z.titleY, w: Z.titleW, h: Z.titleH, fontSize: TYPE.title })] });
+  // Penutup: latar biru bergelombang di atas, pita putih berlogo di bawah.
   pres.defineSlideMaster({ title: 'NEURON_PENUTUP', background: { color: WHITE },
-    objects: [titlePh({ x: M, y: Z.titleY, w: W, h: Z.titleH, fontSize: TYPE.title }),
-      logoAt({ left: colX(8), bottom: 5.0, w: 2.0 })] });
+    objects: [img(RESMI.latarSampul, 0, 0, 10, 3.935),
+      tema30 ? img(RESMI.logo30Lengkap, 2.966, 4.601, 4.192, 4.192 * 378 / 2048, 'Logo Neuron 3.0 Start to Lead')
+        : img(LOGO_PATH, 3.7, 4.72, 2.6, 2.6 / LOGO_RATIO, 'Logo Neuron')] });
 
   // Bagian PowerPoint (sections): slide pertama masuk "Pembuka"; section() membuka bagian baru; closing() "Penutup".
   // pptxgenjs menaruh slide tanpa sectionTitle di section baru "Default-N", jadi judul section aktif selalu diteruskan.
   // Judul section harus unik (pptxgenjs mencari menurut judul): judul kembar diberi akhiran " (2)", " (3)", …
   const sectionNames = new Set();
-  let current = null;
+  let current = null, pending = null;
   const openSection = (t) => {
     let name = plain(t).trim() || 'Bagian', k = 1;
     while (sectionNames.has(name)) name = `${plain(t).trim() || 'Bagian'} (${++k})`;
     sectionNames.add(name); pres.addSection({ title: name }); current = name;
   };
   const add = (masterName, notes) => {
+    if (pending !== null) { openSection(pending); pending = null; }   // section() tanpa slide tidak membuat bagian kosong
     if (!current) openSection('Pembuka');
     const s = pres.addSlide({ masterName, sectionTitle: current });
     if (notes) s.addNotes(notes);
     return s;
   };
-  // Kepala slide isi: label bab (merah + goresan mini) dan judul aksi di placeholder judul.
+  // Kepala slide isi: judul aksi di placeholder judul + garis merah pendek di bawahnya (posisi tetap).
+  // chapter diterima demi kompatibilitas tetapi tidak ditampilkan (template resmi tanpa label bab).
   const head = (s, kind, chapter, t) => {
     need(t, `${kind}: title`);
     checkTitle(kind, t);
-    if (chapter) s.addText(chapter, base({ x: M + 0.24, y: Z.chapterY, w: 6, h: 0.22, fontSize: TYPE.label, bold: true, color: ACC,
-      valign: 'middle', objectName: 'label-bab' }));
-    s.addText(noOrphan(nb(t)), { placeholder: 'title' });
-    s._mini = !!chapter;
+    s.addText(noOrphan(nb(balance(t, Z.titleW, TYPE.title))), { placeholder: 'title' });
+    s.addShape('flowChartTerminator', { x: M, y: Z.redY, w: 0.394, h: 0.074, fill: { color: RED }, line: { type: 'none' }, objectName: 'aksen-judul' });
   };
-  const finish = (s) => { if (s._mini) miniStrokes(s, M, Z.chapterY + 0.03); return s; };
+  const finish = (s) => s;
   const source = (s, text, y = Z.sourceY) => {
     if (text) s.addText(text, base({ x: M, y, w: W, h: 0.2, fontSize: TYPE.source, color: MUTED, valign: 'top', objectName: 'sumber' }));
   };
@@ -288,25 +354,33 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
   };
 
   const visuals = require('./neuron_visuals.js').build({ add, head, finish, source, bottomOf, base, rich, nb, plain, lines, textH, warn, need, bulletBox,
-    T: { ACC, INK, MUTED, TEXT, RULE, ZEBRA, GREY, WHITE }, TYPE, M, W, Z, GAP, col, colX, formatNum });
+    T: { ACC, INK, MUTED, TEXT, RULE, ZEBRA, GREY, LIGHT, WHITE }, TYPE, M, W, Z, GAP, col, colX, formatNum });
   const api = {
     pres,
-    // 1. Sampul — "Apa ini, untuk siapa, dari siapa?"
+    // 1. Sampul — "Apa ini, untuk siapa, dari siapa?" Biru bergelombang: judul putih tebal, subjudul peach, garis putih,
+    // logo 3.0 putih (atau logo neuron di pelat putih bila tema30: false). type/meta/classification opsional.
     cover({ type = '', title: t, subtitle = '', meta = '', classification = '', notes } = {}) {
       need(t, 'cover: title');
       const s = add('NEURON_SAMPUL', notes);
-      if (lines(t, 6.4, TYPE.coverTitle, true) > 2) warn(`cover: judul lebih dari 2 baris — persingkat.`);
-      if (type) s.addText(String(type).toUpperCase(), base({ x: M, y: 1.8, w: 6.4, h: 0.22, fontSize: TYPE.label, bold: true, color: ACC, charSpacing: 1.5, valign: 'middle', objectName: 'jenis-dokumen' }));
-      s.addText(nb(balance(t, 6.4, TYPE.coverTitle)), { placeholder: 'title' });
-      if (subtitle) s.addText(subtitle, base({ x: M, y: 3.25, w: 6.0, h: 0.5, fontSize: TYPE.coverSub, color: MUTED, valign: 'top', objectName: 'subjudul' }));
-      if (meta) s.addText(meta, base({ x: M, y: 4.45, w: 5.9, h: 0.22, fontSize: TYPE.meta, color: INK, valign: 'top', objectName: 'penyusun' }));
-      if (classification) s.addText(classification, base({ x: M, y: 4.75, w: 5.9, h: 0.2, fontSize: TYPE.source, color: MUTED, valign: 'top', objectName: 'klasifikasi' }));
-      strokes(s, { x: 7.35, y: 1.0, h: 3.6, sw: 0.16, colors: [ACC, ACC_DARK, INK], name: 'motif-sampul' });
+      if (tlines(t, 8.1, TYPE.coverTitle) > 2) warn(`cover: judul lebih dari 2 baris — persingkat.`);
+      if (subtitle && lines(subtitle, 8.1, TYPE.coverSub) > 1) warn(`cover: subjudul lebih dari 1 baris — persingkat (± 50 karakter).`);
+      const shadow = { type: 'outer', blur: 4.5, offset: 1.5, angle: 90, color: '000000', opacity: 0.49 };
+      if (type) s.addText(String(type).toUpperCase(), base({ x: M, y: 1.05, w: 8.1, h: 0.25, fontSize: TYPE.coverType, bold: true, color: PEACH, charSpacing: 1.5, valign: 'middle', objectName: 'jenis-dokumen' }));
+      s.addText(nb(balance(t, 8.1, TYPE.coverTitle)), { placeholder: 'title', shadow });
+      if (subtitle) s.addText(nb(subtitle), base({ x: M, y: 2.62, w: 8.1, h: 0.5, fontSize: TYPE.coverSub, color: PEACH, valign: 'bottom', shadow, objectName: 'subjudul' }));
+      s.addShape('rect', { x: M, y: 3.25, w: 2.64, h: 0.0104, fill: { color: WHITE }, line: { type: 'none' }, objectName: 'garis-sampul' });
+      if (tema30) s.addImage({ path: RESMI.logo30Putih, x: M, y: 3.5, w: 2.487, h: 2.487 * 210 / 1080, altText: 'Logo Neuron 3.0 Start to Lead', objectName: 'logo-sampul' });
+      else {
+        s.addShape('roundRect', { x: M, y: 3.45, w: 2.2, h: 0.56, rectRadius: 0.08, fill: { color: WHITE }, line: { type: 'none' }, objectName: 'pelat-logo' });
+        s.addImage({ path: LOGO_PATH, x: M + 0.15, y: 3.45 + (0.56 - 1.9 / LOGO_RATIO) / 2, w: 1.9, h: 1.9 / LOGO_RATIO, altText: 'Logo Neuron', objectName: 'logo-sampul' });
+      }
+      if (meta) s.addText(meta, base({ x: M, y: 4.55, w: 8.1, h: 0.25, fontSize: TYPE.meta, color: WHITE, valign: 'top', objectName: 'penyusun' }));
+      if (classification) s.addText(classification, base({ x: M, y: 4.85, w: 8.1, h: 0.22, fontSize: TYPE.source, color: PEACH, valign: 'top', objectName: 'klasifikasi' }));
       return s;
     },
 
     // 2. Agenda — "Apa saja yang dibahas dan sekarang di mana?" items: string | { text, note }; active: indeks butir aktif.
-    agenda({ chapter = 'Agenda', title: t = 'Yang akan dibahas', items = [], active, notes } = {}) {
+    agenda({ chapter, title: t = 'Yang akan dibahas', items = [], active, notes } = {}) {
       if (items.length > 6) warn(`agenda: ${items.length} butir; maksimal 6.`);
       const s = add('NEURON_ISI', notes);
       head(s, 'agenda', chapter, t);
@@ -316,26 +390,21 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
         need(text, `agenda: items[${i}].text`);
         if (lines(text, 6.2, TYPE.body, true) > 1) warn(`agenda: butir ${i + 1} lebih dari 1 baris — persingkat.`);
         const y = Z.bodyY + i * rowH, on = active === i, dim = active !== undefined && active !== null && !on;
-        s.addText(String(i + 1).padStart(2, '0'), base({ x: M, y, w: 0.6, h: rowH, fontSize: TYPE.subhead, bold: true, color: dim ? MUTED : INK, valign: 'middle', objectName: `agenda-no-${i + 1}` }));
-        s.addText(plain(text), base({ x: M + 0.95, y, w: 6.2, h: rowH, fontSize: TYPE.body, bold: on, color: dim ? MUTED : TEXT, valign: 'middle', objectName: `agenda-${i + 1}` }));
+        // nomor dalam lingkaran (seperti urutan di deck acuan): aktif biru sorotan, lainnya biru tua / pucat
+        s.addShape('ellipse', { x: M, y: y + (rowH - 0.34) / 2, w: 0.34, h: 0.34, fill: { color: on ? ACC : dim ? GREY : INK }, line: { type: 'none' }, objectName: `agenda-lingkaran-${i + 1}` });
+        s.addText(String(i + 1), base({ x: M, y, w: 0.34, h: rowH, fontSize: TYPE.v.num, bold: true, color: WHITE, align: 'center', valign: 'middle', objectName: `agenda-no-${i + 1}` }));
+        s.addText(plain(text), base({ x: M + 0.6, y, w: 6.6, h: rowH, fontSize: TYPE.body, bold: on, color: dim ? MUTED : TEXT, valign: 'middle', objectName: `agenda-${i + 1}` }));
         if (note) s.addText(note, base({ x: M + 7.3, y, w: 1.7, h: rowH, fontSize: TYPE.small, color: MUTED, align: 'right', valign: 'middle', objectName: `agenda-ket-${i + 1}` }));
       });
-      if (active !== undefined && items[active] !== undefined) miniStrokes(s, M + 0.5, Z.bodyY + active * rowH + (rowH - MINI.h) / 2, 'motif-agenda');
       return finish(s);
     },
 
-    // 3. Pembatas bab — "Bagian baru dimulai: apa?" Latar gelap, nomor besar, goresan merah memudar.
-    section({ number = '', title: t, description = '', notes } = {}) {
+    // 3. Kelompok slide — template resmi tanpa slide pembatas bab: section() TIDAK membuat slide, hanya membuka bagian
+    // (section) PowerPoint untuk slide berikutnya. number/description diabaikan.
+    section({ title: t } = {}) {
       need(t, 'section: title');
-      openSection(t);
-      const s = add('NEURON_BAB', notes);
-      if (number !== '') s.addText(String(number), base({ x: M, y: 1.35, w: 3, h: 0.8, fontSize: TYPE.sectionNum, bold: true, color: WHITE, valign: 'bottom', objectName: 'nomor-bab' }));
-      s.addText(nb(balance(t, 6.2, TYPE.sectionTitle)), { placeholder: 'title' });
-      // deskripsi menempel 0,25" di bawah judul (1 atau 2 baris), bukan di posisi tetap
-      const dy = 2.35 + Math.min(2, lines(t, 6.2, TYPE.sectionTitle, true)) * TYPE.sectionTitle * 0.9 * 1.2 / 72 + 0.25;
-      if (description) s.addText(description, base({ x: M, y: dy, w: 6.0, h: 0.7, fontSize: TYPE.body, color: RULE, valign: 'top', lineSpacingMultiple: 1.15, objectName: 'deskripsi-bab' }));
-      strokes(s, { x: 7.35, y: 1.0, h: 3.6, sw: 0.16, colors: [ACC, ACC, ACC], transparency: [0, 35, 60], name: 'motif-bab' });
-      return s;
+      pending = t;
+      return null;
     },
 
     // 4. Isi poin — "Apa kesimpulannya dan apa 3–5 alasannya?" Panel Inti kanan opsional.
@@ -467,7 +536,7 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
         if (!(total > 0)) throw new Error('[neuron_theme] chart: donat butuh nilai positif.');
         const fi = focus === -1 ? -1 : focus !== undefined ? focus : 0;
         const order = labels.map((_, i) => i).sort((a, b) => (a === fi ? -1 : b === fi ? 1 : vals[b] - vals[a]));   // fokus pertama, lalu besar→kecil
-        const col3 = fi >= 0 ? { [order[0]]: ACC, [order[1]]: GREY, [order[2]]: INK } : { [order[0]]: INK, [order[1]]: GREY, [order[2]]: MUTED };
+        const col3 = fi >= 0 ? { [order[0]]: ACC, [order[1]]: LIGHT, [order[2]]: GREY } : { [order[0]]: INK, [order[1]]: LIGHT, [order[2]]: GREY };
         const ci = fi >= 0 ? fi : order[0];   // angka tengah: irisan fokus, atau irisan terbesar bila tanpa sorotan
         const d = Math.min(2.6, bottom - Z.bodyY - 0.1), cx = M + 0.3, cy = Z.bodyY + 0.05;
         s.addChart('doughnut', [{ name: main[0].name, labels: order.map((i) => labels[i]), values: order.map((i) => vals[i]) }], {
@@ -496,24 +565,24 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
         if (labels.length > 5) warn(`chart: tumpuk 100% ${labels.length} batang; maksimal 5.`);
         const fi = focus === -1 ? -1 : focus !== undefined ? focus : 0;
         if (fi > 0) warn('chart: tumpuk 100% — letakkan segmen fokus sebagai seri pertama (menempel sumbu kiri).');
-        if (fi < 0 && main.length > 3) warn('chart: tumpuk 100% tanpa fokus maks. 3 segmen berwarna berbeda — segmen ke-4 memakai C9CDD3.');
-        const segCol = main.map((_, i) => (i === fi ? ACC : fi >= 0 ? [GREY, INK, MUTED][(i > fi ? i - 1 : i) % 3] : [INK, GREY, MUTED, RULE][i % 4]));
+        if (fi < 0 && main.length > 4) warn('chart: tumpuk 100% maks. 4 segmen — gabung "Lainnya".');
+        const segCol = main.map((_, i) => (i === fi ? ACC : fi >= 0 ? [LIGHT, GREY, MUTED][(i > fi ? i - 1 : i) % 3] : [INK, LIGHT, GREY, MUTED][i % 4]));
         legend(main.map((sr, i) => [sr.name, segCol[i]]), Z.bodyY);
         const box = { x: M, y: Z.bodyY + 0.35, w: W, h: bottom - Z.bodyY - 0.35 };
         const layout = { x: 1.5 / W, y: 0.02, w: 1 - 1.5 / W - 0.01, h: 0.96 };
         s.addChart('bar', main.map((sr) => ({ name: sr.name, labels: [...labels].reverse(), values: [...sr.values].reverse() })), {
           ...common, ...box, layout, barDir: 'bar', barGrouping: 'percentStacked', barGapWidthPct: 50, chartColors: segCol,
           valAxisHidden: true, valGridLine: { style: 'none' }, catAxisLineShow: false, showValue: false, dataBorder: { pt: 1, color: 'FFFFFF' } });
-        // label % manual (warna per segmen: putih di merah/gelap, 1F2937 di abu — kontras ≥ 4,5)
+        // label % manual (warna per segmen: putih di biru tua/abu-biru, biru tua di isian terang — kontras ≥ 4,5)
         const px = box.x + layout.x * box.w, pw = layout.w * box.w, band = (layout.h * box.h) / labels.length, py = box.y + layout.y * box.h;
         labels.forEach((_, r) => {
           const sum = main.reduce((a, sr) => a + (sr.values[r] || 0), 0);
           let acc = 0;
           main.forEach((sr, i) => {
             const p = sum ? (sr.values[r] || 0) / sum : 0, w = p * pw;
-            // di atas abu 8C939D teks gelap minimal 12 pt tebal (kontras teks besar); segmen lain 10 pt putih
-            if (p >= 0.08 && w >= 0.45) s.addText(`${formatNum(p * 100, '0')}%`, base({ x: px + acc * pw, y: py + r * band, w, h: band, fontSize: segCol[i] === GREY || segCol[i] === RULE ? 12 : TYPE.chart, bold: true,
-              color: segCol[i] === GREY || segCol[i] === RULE ? INK : WHITE, align: 'center', valign: 'middle', objectName: `grafik-segmen-${r + 1}-${i + 1}` }));
+            // di atas isian terang teks biru tua minimal 12 pt tebal (kontras teks besar); segmen lain 10 pt putih
+            if (p >= 0.08 && w >= 0.45) s.addText(`${formatNum(p * 100, '0')}%`, base({ x: px + acc * pw, y: py + r * band, w, h: band, fontSize: LIGHTS.includes(segCol[i]) ? 12 : TYPE.chart, bold: true,
+              color: LIGHTS.includes(segCol[i]) ? INK : WHITE, align: 'center', valign: 'middle', objectName: `grafik-segmen-${r + 1}-${i + 1}` }));
             acc += p;
           });
         });
@@ -529,10 +598,10 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
       if (highlight !== undefined && highlight !== -1 && !pointHi) warn('chart: highlight hanya untuk grafik batang/kolom satu seri; pakai focus untuk menyorot seri.');
       if (highlight === undefined && main.length === 1 && (type === 'column' || type === 'bar')) warn('chart: batang/kolom satu seri tanpa highlight — sorot kategori yang disebut judul (highlight: i) atau tulis highlight: -1.');
       if (pointHi && !(Number.isInteger(highlight) && highlight >= 0 && highlight < labels.length)) throw new Error(`[neuron_theme] chart: highlight ${highlight} di luar rentang kategori.`);
-      // warna: seri fokus merah, lainnya netral berurutan; satu seri tanpa fokus = 5B6470; satu seri + highlight = abu + 1 merah
+      // warna: seri fokus biru sorotan, lainnya biru muda berurutan; satu seri tanpa fokus = biru tua; satu seri + highlight = biru muda + 1 sorotan
       const colors = f >= 0 ? main.map((_, i) => (i === f ? ACC : SERIES.slice(1)[(i > f ? i - 1 : i) % 3]))
-        : main.length === 1 ? [MUTED] : main.map((_, i) => NEUTRAL[i % 3]);
-      const redInChart = pointHi || f >= 0;   // satu sorotan merah per slide → angka panel gelap bila grafik sudah merah
+        : main.length === 1 ? [INK] : main.map((_, i) => NEUTRAL[i % 3]);
+      const redInChart = pointHi || f >= 0;   // satu sorotan per slide → angka panel biru tua bila grafik sudah menyorot
       // batang horizontal: kategori pertama digambar di bawah → dibalik agar urutan baca atas→bawah sama dengan data
       const rev = type === 'bar';
       const lab = rev ? [...labels].reverse() : labels;
@@ -551,7 +620,7 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
       };
       const barOpts = {
         barDir: type === 'bar' ? 'bar' : 'col', barGapWidthPct: 60, catAxisLabelPos: 'low',   // label kategori tidak tertimpa batang negatif
-        chartColors: pointHi ? lab.map((_, i) => (i === (rev ? labels.length - 1 - highlight : highlight) ? ACC : GREY)) : colors,
+        chartColors: pointHi ? lab.map((_, i) => (i === (rev ? labels.length - 1 - highlight : highlight) ? ACC : LIGHT)) : colors,
         // label nilai di ujung batang; sumbu nilai disembunyikan agar tidak dobel (kecuali batang terlalu banyak)
         showValue: showValue && !manyBars, dataLabelPosition: 'outEnd',
       };
@@ -658,35 +727,22 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
       return finish(s);
     },
 
-    // 10. Penutup — "Apa yang harus terjadi setelah ini, dan siapa yang dihubungi?"
-    // steps: string | { text, owner }; contact: { name, role, email, phone }.
-    closing({ chapter = 'Penutup', title: t = 'Langkah berikutnya', steps = [], contact, notes } = {}) {
-      if (steps.length > 4) warn(`closing: ${steps.length} langkah; maksimal 4.`);
+    // 10. Penutup — "THANK YOU" di latar biru bergelombang, pesawat kertas, garis biru muda, pita putih berlogo.
+    // title bawaan 'THANK YOU' (boleh 'TERIMA KASIH'). Langkah berikutnya & kontak ditulis sebagai slide isi sebelumnya.
+    closing({ title: t = 'THANK YOU', steps, contact, notes } = {}) {
+      if ((steps && steps.length) || contact) warn('closing: langkah & kontak tidak ditampilkan di penutup resmi — tulis sebagai slide bullets sebelum penutup.');
+      if (lines(t, 5.74, TYPE.closing) > 1) warn('closing: judul penutup lebih dari 1 baris — persingkat.');
+      pending = null;
       openSection('Penutup');
       const s = add('NEURON_PENUTUP', notes);
-      head(s, 'closing', chapter, t);
-      const tw = col(7) - 0.45;
-      let y = Z.bodyY;
-      steps.forEach((st, i) => {
-        const { text, owner } = typeof st === 'string' ? { text: st } : st || {};
-        need(text, `closing: steps[${i}].text`);
-        const h = textH(text, tw, TYPE.body, { spacing: 1.1 }) + (owner ? textH(owner, tw, TYPE.small, { spacing: 1.1 }) : 0) + 0.05;
-        s.addText(String(i + 1), base({ x: M, y, w: 0.4, h: 0.3, fontSize: TYPE.subhead, bold: true, color: INK, valign: 'top', objectName: `langkah-no-${i + 1}` }));
-        s.addText([...rich(text, { fontSize: TYPE.body, color: TEXT }), ...(owner ? [{ text: '', options: { breakLine: true } }, { text: owner, options: { fontSize: TYPE.small, color: MUTED } }] : [])],
-          base({ x: M + 0.45, y, w: tw, h, valign: 'top', lineSpacingMultiple: 1.1, objectName: `langkah-${i + 1}` }));
-        y += h + 0.18;
-      });
-      if (y - 0.18 > Z.bodyEnd) warn(`closing: langkah diperkirakan sampai y ${(y - 0.18).toFixed(2)}", batas ${Z.bodyEnd}" — persingkat atau kurangi langkah.`);
-      if (contact) {
-        const x = colX(8), w = col(4);
-        const runs = [{ text: 'Kontak', options: { fontSize: TYPE.label, bold: true, color: MUTED, breakLine: true } }];
-        if (contact.name) runs.push({ text: contact.name, options: { fontSize: TYPE.body, bold: true, color: INK, breakLine: true } });
-        if (contact.role) runs.push({ text: contact.role, options: { fontSize: TYPE.small, color: MUTED, breakLine: true } });
-        [contact.email, contact.phone].filter(Boolean).forEach((v) => runs.push({ text: v, options: { fontSize: TYPE.small, color: TEXT, breakLine: true } }));
-        runs[runs.length - 1].options.breakLine = false;
-        s.addText(runs, base({ x, y: Z.bodyY, w, h: 1.6, valign: 'top', paraSpaceAfter: 4, objectName: 'kontak' }));
-      }
-      return finish(s);
+      s.addText(nb(t), base({ x: 3.01, y: 1.6, w: 6.6, h: 0.76, fontSize: TYPE.closing, color: SNOW, valign: 'middle', lineSpacingMultiple: 0.8,
+        shadow: { type: 'outer', blur: 4.5, offset: 1.5, angle: 90, color: '000000', opacity: 0.49 }, objectName: 'judul-penutup' }));
+      // garis: ruas tebal biru muda (ujung bulat) + garis tipis memanjang, seperti deck acuan
+      s.addShape('rect', { x: 3.346, y: 2.532, w: 3.44, h: 0.0078, fill: { color: '98D6F9' }, line: { type: 'none' }, objectName: 'garis-penutup' });
+      s.addShape('roundRect', { x: 3.224, y: 2.51, w: 0.955, h: 0.052, rectRadius: 0.026, fill: { color: '55BCF5' }, line: { type: 'none' }, objectName: 'garis-penutup-tebal' });
+      // penanda posisi pesawat kertas: diganti bentuk resmi saat save()
+      s.addShape('rect', { x: 1.527, y: 1.524, w: 1.309, h: 1.2, fill: { type: 'none' }, line: { type: 'none' }, objectName: 'pesawat-kertas' });
+      return s;
     },
 
     // Visualisasi (neuron_visuals.js): diagram proses, matriks 2×2, arsitektur C4 — lihat SKILL.md.
@@ -698,12 +754,12 @@ function createDeck({ title = 'Presentasi Neuron', author = 'Neuronworks Indones
     // Menulis berkas, merapikan XML, menerapkan tema Neuron. Mengembalikan path berkas (pptxgenjs menambah .pptx bila tidak ada).
     async save(out) {
       const file = await pres.writeFile({ fileName: out });
-      await finalize(file);
+      await finalize(file, { embedFonts });
       return file;
     },
   };
   return api;
 }
 
-module.exports = { createDeck, THEME, TYPE, SERIES, NEUTRAL, niceScale, formatNum, ACC, ACC_DARK, INK, MUTED, TEXT, RULE, HEAD_FILL, ZEBRA, GREY, FONT,
-  LOGO_PATH, LOGO_RATIO, imageInfo };
+module.exports = { createDeck, THEME, TYPE, SERIES, NEUTRAL, niceScale, formatNum, ACC, RED, TITLE, INK, MUTED, TEXT, RULE, HEAD_FILL, ZEBRA,
+  LIGHT, GREY, PEACH, FONT, FONT_FILES, RESMI, LOGO_PATH, LOGO_RATIO, imageInfo, eotFor };

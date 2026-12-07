@@ -14,7 +14,11 @@ if command -v node >/dev/null; then
   if [ "$major" -ge 18 ]; then ok "Node.js" "$(node -v)"; else bad "Node.js" "versi $(node -v) terlalu lama; butuh 18+ (jalankan: bash scripts/setup.sh)"; fi
 else bad "Node.js" "belum terpasang (jalankan: bash scripts/setup.sh)"; fi
 if command -v node >/dev/null && node -e "const P=require(process.argv[1]); if(!P.JSZip) process.exit(1); new P()" "$HERE/vendor/pptxgenjs.bundle.cjs" >/dev/null 2>&1; then ok "pustaka pptxgenjs" "bawaan skill (tanpa npm)"; else bad "pustaka pptxgenjs" "scripts/vendor/pptxgenjs.bundle.cjs hilang atau rusak; salin ulang folder skill lengkap"; fi
-[ -f "$HERE/../assets/logo_neuron.png" ] && ok "logo Neuron" "assets/logo_neuron.png" || bad "logo Neuron" "assets/logo_neuron.png hilang; salin ulang folder skill lengkap"
+R="$HERE/../assets/resmi"
+[ -f "$R/logo-neuron.png" ] && [ -f "$R/latar-sampul.png" ] && [ -f "$R/latar-isi.png" ] && [ -f "$R/pola-titik.png" ] && [ -f "$R/logo-30.png" ] && [ -f "$R/logo-30-putih.png" ] && [ -f "$R/logo-30-lengkap.png" ] && [ -f "$R/pesawat-kertas.xml" ] \
+  && ok "aset resmi Neuron" "assets/resmi (logo, latar, pola, logo 3.0)" || bad "aset resmi Neuron" "berkas di assets/resmi hilang; salin ulang folder skill lengkap"
+[ -f "$HERE/../assets/fonts/Lato-Regular.ttf" ] && [ -f "$HERE/../assets/fonts/Lato-Bold.ttf" ] \
+  && ok "huruf Lato" "assets/fonts (ditanam ke setiap deck)" || bad "huruf Lato" "assets/fonts/Lato-*.ttf hilang; salin ulang folder skill lengkap"
 
 echo; echo "OPSIONAL: baca, validasi, dan edit presentasi yang sudah ada"
 if command -v python3 >/dev/null; then

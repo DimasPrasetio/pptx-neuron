@@ -37,13 +37,14 @@ z = zipfile.ZipFile(sys.argv[1])
 slides = [n for n in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
 bad = [n for n in slides if re.search(r"</a:r><a:pPr", z.read(n).decode())]
 assert not bad, f"pPr di tengah paragraf: {bad}"
-assert len(slides) >= 30, f"jumlah slide {len(slides)}, contoh lengkap harus >= 30"
+assert len(slides) >= 28, f"jumlah slide {len(slides)}, contoh lengkap harus >= 28"
 open(sys.argv[1] + ".n", "w").write(str(len(slides)))
 theme = z.read("ppt/theme/theme1.xml").decode()
-assert 'B3121B' in theme and 'name="Neuron"' in theme, "tema Neuron belum diterapkan"
+assert '2F5496' in theme and 'name="Neuron"' in theme, "tema Neuron belum diterapkan"
+assert "ppt/fonts/neuron-lato-regular.fntdata" in z.namelist() and "<p:embeddedFontLst>" in z.read("ppt/presentation.xml").decode(), "huruf Lato belum tertanam"
 PY
 N=$(cat "$OUT/contoh.pptx.n")
-ok "$N slide, tanpa pPr ganda, tema Neuron terpasang"
+ok "$N slide, tanpa pPr ganda, tema Neuron terpasang, huruf Lato tertanam"
 
 echo "3. Baca isi"
 python3 "$S/read_pptx.py" "$OUT/contoh.pptx" > "$OUT/isi.md"
@@ -66,10 +67,10 @@ p = root / new
 x = p.read_text(encoding="utf-8")
 assert "Opname bulanan menghentikan pengiriman" in x
 p.write_text(x.replace("Opname bulanan menghentikan pengiriman", "Opname mingguan menghentikan pengiriman"), encoding="utf-8")
-# hapus pembatas bab "04" dari urutan slide; clean.py membuang berkasnya
+# hapus slide agenda dari urutan slide; clean.py membuang berkasnya
 pres = root / "ppt/presentation.xml"
 rels = (root / "ppt/_rels/presentation.xml.rels").read_text(encoding="utf-8")
-target = next(f.name for f in sorted((root / "ppt/slides").glob("slide*.xml")) if 'name="nomor-bab"' in f.read_text(encoding="utf-8") and ">04<" in f.read_text(encoding="utf-8"))
+target = next(f.name for f in sorted((root / "ppt/slides").glob("slide*.xml")) if 'name="agenda-1"' in f.read_text(encoding="utf-8"))
 rid = re.search(r'Id="(rId\d+)"[^>]*Target="slides/%s"|Target="slides/%s"[^>]*Id="(rId\d+)"' % (target, target), rels)
 rid = next(g for g in rid.groups() if g)
 px = pres.read_text(encoding="utf-8")

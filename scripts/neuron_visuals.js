@@ -5,20 +5,20 @@
 //
 // Modul ini dipanggil dari neuron_theme.js (createDeck) dengan konteks bersama; jangan di-require langsung.
 
-// Lebar huruf Arial/Helvetica (metrik AFM, 1/1000 em) untuk ASCII 32–126, biasa dan tebal. LibreOffice (Liberation Sans,
-// metrik setara Arial) dan PowerPoint membungkus teks menurut lebar ini, jadi perkiraan baris isi simpul memakai tabel lengkap.
+// Lebar huruf Lato 2.015 (1/1000 em, dibaca dari tabel hmtx assets/fonts/Lato-*.ttf) untuk ASCII 32–126, biasa dan tebal.
+// PowerPoint dan LibreOffice membungkus teks menurut lebar ini, jadi perkiraan baris (judul, isi simpul) memakai tabel lengkap.
 const AFM_CHARS = ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
-const AFM_R = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015,
-  667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333,
-  556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
-const AFM_B = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975,
-  722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333,
-  556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+const AFM_R = [256, 269, 371, 580, 580, 802, 712, 204, 267, 267, 425, 580, 227, 372, 236, 452, 580, 580, 580, 580, 580, 580, 580, 580, 580, 580, 250, 262, 580, 580, 580, 448,
+  837, 677, 647, 668, 761, 578, 566, 731, 764, 280, 423, 663, 514, 929, 764, 801, 601, 801, 627, 543, 591, 736, 677, 1036, 649, 624, 602, 306, 452, 306, 580, 459,
+  400, 497, 560, 478, 560, 528, 351, 520, 558, 240, 240, 508, 236, 823, 558, 567, 561, 560, 364, 433, 359, 558, 516, 786, 498, 516, 452, 301, 251, 301, 580];
+const AFM_B = [243, 281, 396, 580, 580, 820, 724, 212, 275, 275, 425, 580, 234, 373, 238, 466, 580, 580, 580, 580, 580, 580, 580, 580, 580, 580, 258, 271, 580, 580, 580, 460,
+  844, 695, 659, 662, 761, 575, 566, 726, 771, 297, 430, 686, 520, 945, 771, 808, 619, 808, 643, 549, 600, 743, 695, 1051, 671, 648, 606, 314, 466, 314, 580, 467,
+  400, 507, 568, 482, 568, 534, 359, 528, 564, 254, 254, 535, 249, 838, 564, 575, 568, 568, 373, 440, 372, 564, 528, 803, 522, 528, 460, 306, 261, 306, 580];
 if (AFM_R.length !== AFM_CHARS.length || AFM_B.length !== AFM_CHARS.length) throw new Error('[neuron_visuals] tabel lebar huruf rusak');
 const AFM = { r: {}, b: {} };
 [...AFM_CHARS].forEach((c, i) => { AFM.r[c] = AFM_R[i] / 1000; AFM.b[c] = AFM_B[i] / 1000; });
-AFM.r['·'] = AFM.b['·'] = 0.278; AFM.r['\u00A0'] = AFM.b['\u00A0'] = 0.278;
-const charW = (ch, pt, bold) => ((bold ? AFM.b : AFM.r)[ch] ?? 0.556) * pt / 72;   // huruf di luar ASCII ≈ lebar rata-rata
+AFM.r['·'] = AFM.b['·'] = 0.26; AFM.r['\u00A0'] = AFM.b['\u00A0'] = 0.256; AFM.r['—'] = AFM.b['—'] = 0.794;
+const charW = (ch, pt, bold) => ((bold ? AFM.b : AFM.r)[ch] ?? 0.58) * pt / 72;   // huruf di luar ASCII ≈ lebar rata-rata
 // Jumlah baris dengan pembungkusan PER KATA (spasi di akhir baris tidak dihitung), seperti PowerPoint/LibreOffice.
 function wrapLines(text, wIn, pt, bold = false) {
   const width = (str) => [...str].reduce((a, c) => a + charW(c, pt, bold), 0);
@@ -33,7 +33,7 @@ function wrapLines(text, wIn, pt, bold = false) {
 
 function build(ctx) {
   const { add, head, finish, source, bottomOf, base, rich, nb, plain, lines, textH, warn, need, T, TYPE, M, W, Z, GAP, col, colX, formatNum } = ctx;
-  const { ACC, INK, MUTED, TEXT, RULE, ZEBRA, GREY, WHITE } = T;
+  const { ACC, INK, MUTED, TEXT, RULE, ZEBRA, GREY, LIGHT, WHITE } = T;
   const V = TYPE.v;   // skala huruf visualisasi (V3)
 
   // ---------- primitif ----------
@@ -57,15 +57,16 @@ function build(ctx) {
   const nodeNeed = ({ w, h, title, tag, desc, kind }) => padTop(kind, w, h)
     + (wrapLines(title, w - 0.16, V.node, true) * V.node * LH + (tag ? wrapLines(`[${tag}]`, w - 0.16, V.tag) * V.tag * LH : 0)
       + (desc ? wrapLines(desc, w - 0.16, V.tag) * V.tag * LH : 0)) / 72;
-  // Simpul: kotak dengan judul + (tag) + deskripsi. kind: 'node' | 'main' | 'external' | 'person' | 'db'
+  // Simpul: kotak dengan judul + (tag) + deskripsi. kind: 'node' | 'main' | 'focus' | 'external' | 'person' | 'db'
+  // ('focus' = unit yang disorot, biru sorotan; 'main' = sistem kami / puncak, biru tua)
   function node(s, { x, y, w, h, title, tag, desc, kind = 'node', focus = false, name = 'diagram-simpul', alt }) {
     if (nodeNeed({ w, h, title, tag, desc, kind }) > h + 0.02) warn(`diagram: isi simpul "${plain(title)}" diperkirakan tidak muat (${h.toFixed(2)}") — persingkat judul/deskripsi.`);
-    const dark = kind === 'main';
-    const fill = dark ? INK : kind === 'external' ? WHITE : ZEBRA;
+    const dark = kind === 'main' || kind === 'focus';
+    const fill = kind === 'focus' ? ACC : dark ? INK : kind === 'external' ? WHITE : ZEBRA;
     const line = kind === 'external' ? { color: GREY, width: 1 } : focus ? { color: ACC, width: 1.5 } : { type: 'none' };
     const shape = kind === 'db' ? 'can' : 'rect';
     s.addShape(shape, { x, y, w, h, fill: { color: fill }, line, objectName: name, ...(alt ? { altText: alt } : {}) });
-    const tc = dark ? WHITE : INK, sc = dark ? RULE : MUTED;
+    const tc = dark ? WHITE : INK, sc = dark ? 'DCE6F0' : MUTED;   // DCE6F0 di atas biru: kontras ≥ 4,5
     const runs = [{ text: plain(title), options: { fontSize: V.node, bold: true, color: tc, breakLine: !!(tag || desc) } }];
     if (tag) runs.push({ text: `[${tag}]`, options: { fontSize: V.tag, color: sc, breakLine: !!desc } });
     if (desc) runs.push({ text: plain(desc), options: { fontSize: V.tag, color: sc } });
@@ -105,14 +106,16 @@ function build(ctx) {
         if (variant === 'ribbon') {
           if (st.title.split(/\s+/).length > 2) warn(`process(ribbon): nama fase "${st.title}" > 2 kata — pakai variant 'circles'.`);
           s.addShape(i === 0 ? 'homePlate' : 'chevron', { x: x - (i ? 0.12 : 0), y: Z.bodyY, w: w + (i ? 0.12 : 0) + 0.12 - 0.06, h: 0.5,
-            fill: { color: on ? INK : ZEBRA }, line: { type: 'none' }, objectName: `diagram-fase-${i + 1}`, ...(i === 0 ? { altText: `Alur ${n} fase: ${steps.map((x) => plain(x.title)).join(', ')}` } : {}) });
+            fill: { color: on ? ACC : ZEBRA }, line: { type: 'none' }, objectName: `diagram-fase-${i + 1}`, ...(i === 0 ? { altText: `Alur ${n} fase: ${steps.map((x) => plain(x.title)).join(', ')}` } : {}) });
           s.addText(plain(st.title), base({ x: x + 0.12, y: Z.bodyY, w: w - 0.24, h: 0.5, fontSize: V.ribbon, bold: true, color: on ? WHITE : INK, align: 'center', valign: 'middle', objectName: `diagram-fase-${i + 1}-teks` }));
           if (st.text) s.addText(rich(st.text), base({ x, y: Z.bodyY + 0.7, w, h: bottom - Z.bodyY - 0.7, fontSize: V.desc + 1, color: TEXT, valign: 'top', lineSpacingMultiple: 1.15, objectName: `diagram-fase-${i + 1}-isi` }));
           return;
         }
-        s.addShape('ellipse', { x, y: cy, w: d, h: d, fill: { color: on ? ACC : INK }, line: { type: 'none' }, objectName: `diagram-langkah-${i + 1}`,
+        // tanpa active: semua lingkaran biru sorotan (seperti urutan di deck acuan); dengan active: lainnya biru pucat
+        const hasActive = Number.isInteger(active) && active >= 0 && active < n;
+        s.addShape('ellipse', { x, y: cy, w: d, h: d, fill: { color: on || !hasActive ? ACC : GREY }, line: { type: 'none' }, objectName: `diagram-langkah-${i + 1}`,
           ...(i === 0 ? { altText: `Alur ${n} langkah: ${steps.map((x) => plain(x.title)).join(', lalu ')}` } : {}) });
-        s.addText(String(i + 1), base({ x, y: cy, w: d, h: d, fontSize: V.num, bold: true, color: WHITE, align: 'center', valign: 'middle', objectName: `diagram-langkah-${i + 1}-no` }));
+        s.addText(String(i + 1), base({ x, y: cy, w: d, h: d, fontSize: V.num, bold: true, color: on || !hasActive ? WHITE : INK, align: 'center', valign: 'middle', objectName: `diagram-langkah-${i + 1}-no` }));
         if (i < n - 1) seg(s, x + d + 0.08, cy + d / 2, x + w + GAP - 0.08, cy + d / 2, { arrow: true, name: `diagram-panah-${i + 1}` });
         const ty = cy + d + 0.14;
         if (lines(st.title, w, V.node, true) > 2) warn(`process: nama langkah ${i + 1} lebih dari 2 baris.`);
@@ -146,10 +149,10 @@ function build(ctx) {
       boxes.forEach((b, i) => {
         const st = steps[i] || {}; need(st.title, `cycle: steps[${i}].title`);
         const on = active === i;
-        s.addShape('rect', { x: b.x, y: b.y, w: b.w, h: b.h, fill: { color: on ? INK : ZEBRA }, line: { type: 'none' }, objectName: `diagram-tahap-${i + 1}`,
+        s.addShape('rect', { x: b.x, y: b.y, w: b.w, h: b.h, fill: { color: on ? ACC : ZEBRA }, line: { type: 'none' }, objectName: `diagram-tahap-${i + 1}`,
           ...(i === 0 ? { altText: `Siklus ${n} tahap: ${steps.map((x) => plain(x.title)).join(', lalu ')}, lalu kembali ke awal` } : {}) });
         s.addText([{ text: `${i + 1}  `, options: { bold: true, color: on ? WHITE : MUTED } }, { text: plain(st.title), options: { bold: true, color: on ? WHITE : INK, breakLine: !!st.text } },
-          ...(st.text ? [{ text: plain(st.text), options: { fontSize: V.tag, color: on ? RULE : MUTED } }] : [])],
+          ...(st.text ? [{ text: plain(st.text), options: { fontSize: V.tag, color: on ? 'DCE6F0' : MUTED } }] : [])],
           base({ x: b.x + 0.1, y: b.y, w: b.w - 0.2, h: b.h, fontSize: V.node, align: 'center', valign: 'middle', objectName: `diagram-tahap-${i + 1}-teks` }));
         const nb2 = boxes[(i + 1) % n], dx = nb2.cx - b.cx, dy = nb2.cy - b.cy, len = Math.hypot(dx, dy);
         const [x1, y1] = clip(b, dx, dy), [x2, y2] = clip(nb2, -dx, -dy);
@@ -251,7 +254,7 @@ function build(ctx) {
         need(u && u.title, `orgChart: units[${i}].title`);
         const x = M + i * (uw + GAP);
         seg(s, x + uw / 2, busY, x + uw / 2, uy, { color: GREY, name: `diagram-org-garis-${i + 1}` });
-        node(s, { x, y: uy, w: uw, h: rh, title: u.title, desc: u.role, kind: focus === i ? 'main' : 'node', name: `diagram-org-unit-${i + 1}` });
+        node(s, { x, y: uy, w: uw, h: rh, title: u.title, desc: u.role, kind: focus === i ? 'focus' : 'node', name: `diagram-org-unit-${i + 1}` });
         if (u.items && u.items.length) ctx.bulletBox(s, `orgChart.${i}`, u.items, x, uy + rh + 0.15, uw, Math.max(0.3, bottom - uy - rh - 0.15), { fontSize: V.desc, paraSpaceAfter: 2, objectName: `diagram-org-unit-${i + 1}-isi` });
       });
       source(s, src);
@@ -297,7 +300,7 @@ function build(ctx) {
       layers.forEach((ly, i) => {
         need(ly, `pyramid: layers[${i}]`);
         const y = Z.bodyY + i * (lh + G), on = focus === i, top = widthAt(y), bot = widthAt(y + lh), inset = (bot - top) / 2;
-        s.addShape('custGeom', { x: cx - bot / 2, y, w: bot, h: lh, fill: { color: on ? INK : ZEBRA }, line: { type: 'none' }, objectName: `piramida-${i + 1}`,
+        s.addShape('custGeom', { x: cx - bot / 2, y, w: bot, h: lh, fill: { color: on ? ACC : ZEBRA }, line: { type: 'none' }, objectName: `piramida-${i + 1}`,
           points: top < 0.01 ? [{ x: bot / 2, y: 0 }, { x: bot, y: lh }, { x: 0, y: lh }, { close: true }] : [{ x: inset, y: 0 }, { x: bot - inset, y: 0 }, { x: bot, y: lh }, { x: 0, y: lh }, { close: true }],
           ...(i === 0 ? { altText: `Piramida (konsep, bukan jumlah): ${layers.map(plain).join(', ')}` } : {}) });
         const tw = Math.max(1.0, (top + bot) / 2 - 0.3), tOff = i === 0 ? lh * 0.35 : 0;
@@ -350,7 +353,7 @@ function build(ctx) {
           ...(k === 'tl' ? { altText: `Matriks 2×2: ${ay.label || 'sumbu tegak'} terhadap ${ax.label || 'sumbu datar'}; ${points.map((p) => plain(p.label)).join(', ')}` } : {}) });
         if (quadrants[k]) s.addText(quadrants[k], base({ x: x + 0.08, y: y + 0.06, w: hw - 0.16, h: 0.2, fontSize: V.desc, bold: true, color: MUTED, align: k.endsWith('r') ? 'right' : 'left', valign: 'top', objectName: `matriks-${k}-nama` }));
       });
-      // label sumbu tanpa panah (glyph panah tidak selalu ada di Arial pengganti): tegak di kiri-atas, ujung rendah/tinggi di tepi plot
+      // label sumbu tanpa panah (glyph panah tidak selalu ada di huruf pengganti): tegak di kiri-atas, ujung rendah/tinggi di tepi plot
       if (ay.label) s.addText(ay.label, base({ x: M, y: Z.bodyY, w: 4, h: 0.22, fontSize: V.desc, bold: true, color: MUTED, valign: 'middle', objectName: 'matriks-sumbu-y' }));
       if (ay.high) s.addText(ay.high, base({ x: M, y: py, w: 0.5, h: 0.2, fontSize: V.tag, color: MUTED, align: 'right', objectName: 'matriks-y-tinggi' }));
       if (ay.low) s.addText(ay.low, base({ x: M, y: py + ph - 0.2, w: 0.5, h: 0.2, fontSize: V.tag, color: MUTED, align: 'right', objectName: 'matriks-y-rendah' }));
@@ -361,7 +364,7 @@ function build(ctx) {
       points.forEach((p, i) => {
         if (!(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)) throw new Error(`[neuron_theme] matrix: titik ${i + 1} di luar 0..1.`);
         const d = 0.14, cx = px + p.x * pw, cy = py + (1 - p.y) * ph, on = focus === i;
-        s.addShape('ellipse', { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: on ? ACC : INK }, line: { type: 'none' }, objectName: `matriks-titik-${i + 1}` });
+        s.addShape('ellipse', { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: on ? ACC : Number.isInteger(focus) ? LIGHT : INK }, line: { type: 'none' }, objectName: `matriks-titik-${i + 1}` });
         // label tetap di dalam kuadran titiknya: kanan bila muat, kiri bila muat, selain itu di bawah titik (boleh 2 baris)
         const lw = Math.min(1.8, (plain(p.label).length * V.desc * (on ? 0.55 : 0.5)) / 72 + 0.05);
         const qx0 = p.x < 0.5 ? px : px + hw, qx1 = p.x < 0.5 ? px + hw : px + pw;

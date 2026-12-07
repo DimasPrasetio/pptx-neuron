@@ -35,7 +35,7 @@ const ok = (m) => { n++; origWarn.call(console, `  [LULUS] ${m}`); };
       { id: 'a', title: 'API inventori', tag: 'Kontainer · Go', desc: 'Aturan stok dan opname', kind: 'main', col: 1, row: 1 },
       { id: 'd', title: 'Basis data', tag: 'Kontainer · MySQL', kind: 'db', col: 1, row: 2 }] }), /isi simpul .* tidak muat/, 'C4 3 baris berisi panjang');
   // judul yang terbungkus lebih dari perkiraan jumlah huruf (huruf kapital, batas kata) pada 3 baris + sumber: harus ditolak
-  for (const [title, tag] of [['API GUDANG WMS', 'Go'], ['Aplikasi pemindai gudang', undefined]]) {
+  for (const [title, tag] of [['API GUDANG WMS', 'Go'], ['Aplikasi pemindai barang di gudang pusat', undefined]]) {
     throws(() => T.createDeck({}).architecture({ title: 'x', caption: 'c', boundary: { label: 'b', cols: [1, 2] }, source: 's',
       nodes: [{ id: 'w', title: 'Web', tag: 'React', col: 1, row: 0 }, { id: 'a', title, tag, kind: 'main', col: 1, row: 1 }, { id: 'd', title: 'DB', kind: 'db', col: 1, row: 2 }] }),
     /tidak muat/, `judul "${title}" meluap harus ditolak`);
@@ -54,23 +54,26 @@ const ok = (m) => { n++; origWarn.call(console, `  [LULUS] ${m}`); };
   assert.strictEqual(T.formatNum(4.8, '"Rp "#,##0.0" jt"'), 'Rp 4,8 jt');
   assert.strictEqual(T.formatNum(12400, '#,##0'), '12.400');
   ok('formatNum: persen ×100, awalan/akhiran literal, ribuan titik');
-  // pembungkusan isi simpul dengan lebar huruf Arial (vektor dicocokkan dengan render LibreOffice pada lebar 1,34")
+  // pembungkusan per kata dengan lebar huruf Lato (12 vektor dicocokkan dengan render LibreOffice + Lato pada lebar 1,34")
   const { wrapLines } = require(path.join(__dirname, '..', 'scripts', 'neuron_visuals.js'));
-  for (const [t, pt, b, n] of [['[Kontainer · SQL Server]', 9, false, 2], ['[Kontainer · ClickHouse]', 9, false, 2], ['Agregasi data penjualan', 9, false, 2],
-    ['Pelanggan Order', 12, true, 2], ['BPJS Kesehatan', 12, true, 1], ['Jasa Pengiriman', 12, true, 1], ['Mesin Vault BCA', 12, true, 1],
-    ['Aplikasi pemindai gudang', 12, true, 3], ['API GUDANG WMS', 12, true, 2], ['ERP perusahaan', 12, true, 1]]) {
+  for (const [t, pt, b, n] of [['[Kontainer · SQL Server]', 9, false, 1], ['[Kontainer · ClickHouse]', 9, false, 1], ['Agregasi data penjualan', 9, false, 1],
+    ['Pelanggan Order', 12, true, 1], ['BPJS Kesehatan', 12, true, 1], ['Jasa Pengiriman', 12, true, 1], ['Mesin Vault BCA', 12, true, 1],
+    ['Aplikasi pemindai gudang', 12, true, 2], ['API GUDANG WMS', 12, true, 2], ['ERP perusahaan', 12, true, 1],
+    ['Sistem Inventori Gudang Pusat', 12, true, 2], ['Menyinkronkan stok harian', 9, false, 2]]) {
     assert.strictEqual(wrapLines(t, 1.34, pt, b), n, `wrapLines("${t}", ${pt} pt${b ? ' tebal' : ''}) harus ${n} baris`);
   }
-  ok('pembungkusan isi simpul per kata dengan lebar huruf Arial (10 vektor dari render)');
+  ok('pembungkusan per kata dengan lebar huruf Lato (12 vektor dari render)');
 
   // --- peringatan meluap ---
   warnings.length = 0;
   const d1 = T.createDeck({});
-  d1.closing({ steps: Array.from({ length: 4 }, () => ({ text: 'Langkah yang sangat panjang sekali '.repeat(4), owner: 'Pemilik yang panjang · tanggal' })) });
-  assert(warnings.some((w) => /closing: langkah diperkirakan/.test(w)), 'closing meluap harus diperingatkan');
+  d1.closing({ steps: ['Satu'], contact: { name: 'A' } });
+  assert(warnings.some((w) => /closing: langkah & kontak tidak ditampilkan/.test(w)), 'closing dengan langkah/kontak harus diperingatkan');
+  d1.bullets({ title: 'Judul aksi yang sangat panjang sekali sehingga pasti tidak muat dalam dua baris di samping logo Neuron kanan atas slide meskipun hurufnya Lato yang ramping', bullets: ['a'] });
+  assert(warnings.some((w) => /bullets: judul .* lebih dari 2 baris/.test(w)), 'judul > 2 baris harus diperingatkan');
   d1.table({ title: 'Tabel padat', caption: 'Tabel 9 · Padat', head: ['A', 'B'], rows: Array.from({ length: 7 }, () => ['teks sel yang panjang sekali '.repeat(4), 'x']) });
   assert(warnings.some((w) => /table: tabel diperkirakan/.test(w)), 'tabel meluap harus diperingatkan');
-  ok('closing & tabel yang meluap memicu peringatan');
+  ok('closing berlangkah, judul 3 baris & tabel yang meluap memicu peringatan');
 
   // --- deck tepi: section, doughnut, company, save tanpa .pptx ---
   warnings.length = 0;
@@ -84,7 +87,7 @@ const ok = (m) => { n++; origWarn.call(console, `  [LULUS] ${m}`); };
   d.chart({ title: 'Batang', type: 'bar', labels: ['x', 'y'], series: [{ name: 'a', values: [1000.5, 2000] }], highlight: 1 });
   d.chart({ title: 'Donat fokus 1', type: 'doughnut', labels: ['A', 'B', 'C'], series: [{ name: 's', values: [5, 3, 2] }], focus: 1 });
   d.chart({ title: 'Donat tanpa sorotan', type: 'doughnut', labels: ['A', 'B'], series: [{ name: 's', values: [6, 4] }], focus: -1 });
-  throws(() => d0.architecture({ title: 'x', caption: 'c', columns: ['a', 'b', 'c', 'd'], boundary: { label: 'b', cols: [1, 2] }, legend: true, source: 's', nodes: [0, 1, 2].map((r) => ({ id: `n${r}`, title: 'N', col: 1, row: r })) }), /tidak muat/, 'arsitektur 3 baris terlalu padat');
+  throws(() => d0.architecture({ title: 'x', caption: 'c', columns: ['a', 'b', 'c', 'd'], boundary: { label: 'b', cols: [1, 2] }, legend: true, source: 's', nodes: [0, 1, 2].map((r) => ({ id: `n${r}`, title: 'Nama simpul', tag: 'Kontainer · Go', desc: 'Deskripsi singkat', col: 1, row: r })) }), /tidak muat/, 'arsitektur 3 baris berisi judul+tag+deskripsi terlalu padat');
   // C4 kontainer 3 baris yang patuh brief (caption + batas + kunci) harus muat
   d.architecture({ title: 'Arsitektur tiga baris padat', caption: 'Diagram kontainer · Uji', boundary: { label: 'Batas', cols: [1, 2] },
     nodes: [{ id: 'u', title: 'Pengguna', kind: 'person', col: 0, row: 0 }, { id: 'w', title: 'Web', col: 1, row: 0 }, { id: 'a', title: 'API', kind: 'main', col: 1, row: 1 },
@@ -102,8 +105,9 @@ const ok = (m) => { n++; origWarn.call(console, `  [LULUS] ${m}`); };
   const vw = warnings.slice();
   d.pyramid({ title: 'Piramida', layers: ['A', 'B', 'C'] });
   d.funnel({ title: 'Corong dengan nol', stages: [{ name: 'a', value: 10 }, { name: 'b', value: 0 }, { name: 'c', value: 0 }] });
-  d.closing({ steps: ['Satu'] });
-  d.closing({ steps: ['Dua'] });                               // closing kedua → "Penutup (2)"
+  d.section({ title: 'Kosong' });                           // section tanpa slide sesudahnya → tidak membuat bagian kosong
+  d.closing();
+  d.closing({ title: 'TERIMA KASIH' });                    // closing kedua → "Penutup (2)"
   const file = await d.save(path.join(out, 'tepi'));            // tanpa .pptx
   assert.strictEqual(file, path.join(out, 'tepi.pptx'));
   const zip = await JSZip.loadAsync(fs.readFileSync(file));
@@ -119,7 +123,7 @@ const ok = (m) => { n++; origWarn.call(console, `  [LULUS] ${m}`); };
   const bySlideTitle = (t) => all.find((x) => x.replace(/\u00A0/g, ' ').includes(`<a:t>${t}</a:t>`));   // judul memakai spasi tak-putus anti-yatim
   assert(!/NaN|undefined/.test(all.join('')), 'tidak ada teks NaN/undefined');
   const dz = bySlideTitle('Donat tanpa sorotan');
-  assert(dz && !/name="grafik-donat-tengah"[\s\S]*?B3121B/.test(dz.split('grafik-donat-tengah')[1]?.slice(0, 900) || ''), 'donat focus -1 tanpa angka merah');
+  assert(dz && !/name="grafik-donat-tengah"[\s\S]*?2F5496/.test(dz.split('grafik-donat-tengah')[1]?.slice(0, 900) || ''), 'donat focus -1 tanpa angka sorotan');
   const py = bySlideTitle('Piramida');
   assert(py && (py.match(/<a:custGeom>/g) || []).length >= 3 && !/prst="trapezoid"/.test(py), 'piramida dari custGeom, bukan trapesium preset');
   const ar = bySlideTitle('Arsitektur tiga baris padat');
@@ -158,8 +162,46 @@ const ok = (m) => { n++; origWarn.call(console, `  [LULUS] ${m}`); };
   ok('id shape unik di setiap slide/layout');
 
   const theme = await read('ppt/theme/theme1.xml');
-  assert(/<a:clrScheme name="Neuron"><a:dk1><a:srgbClr val="111111"\/>/.test(theme) && /<a:accent1><a:srgbClr val="B3121B"\/>/.test(theme));
-  ok('tema warna Neuron tertulis tanpa apply_theme.js');
+  assert(/<a:clrScheme name="Neuron"><a:dk1><a:srgbClr val="263746"\/>/.test(theme) && /<a:accent1><a:srgbClr val="2F5496"\/>/.test(theme) && /<a:latin typeface="Lato"/.test(theme));
+  ok('tema warna & huruf Neuron (Lato) tertulis tanpa apply_theme.js');
+
+  // --- huruf tertanam (EOT tanpa kompresi) & pesawat kertas penutup ---
+  for (const tag of ['regular', 'bold']) {
+    const f = zip.file(`ppt/fonts/neuron-lato-${tag}.fntdata`);
+    assert(f, `huruf ${tag} tertanam`);
+    const b = await f.async('nodebuffer'), ttf = fs.readFileSync(T.FONT_FILES.find((x) => x.tag === tag).file);
+    assert.strictEqual(b.readUInt32LE(0), b.length, 'EOTSize = panjang berkas');
+    assert.strictEqual(b.readUInt32LE(4), ttf.length, 'FontDataSize = TTF utuh (tanpa subset)');
+    assert.strictEqual(b.readUInt32LE(8), 0x00020001, 'versi EOT');
+    assert.strictEqual(b.readUInt32LE(12), 0, 'tanpa kompresi/XOR');
+    assert.strictEqual(b.readUInt16LE(34), 0x504c, 'MagicNumber EOT');
+    assert.strictEqual(b.readUInt32LE(28), tag === 'bold' ? 700 : 400, 'bobot huruf');
+    assert(b.subarray(b.length - ttf.length).equals(ttf), 'data huruf = TTF asli');
+    assert(b.includes(Buffer.from('Lato', 'utf16le')), 'nama keluarga Lato (UTF-16LE)');
+  }
+  assert(/<p:presentation [^>]*embedTrueTypeFonts="1"/.test(pres), 'embedTrueTypeFonts');
+  const efl = /<p:embeddedFontLst><p:embeddedFont><p:font typeface="Lato"[^>]*\/><p:regular r:id="(\w+)"\/><p:bold r:id="(\w+)"\/><\/p:embeddedFont><\/p:embeddedFontLst>/.exec(pres);
+  assert(efl, 'embeddedFontLst Lato');
+  const prels = await read('ppt/_rels/presentation.xml.rels');
+  for (const id of efl.slice(1)) assert(new RegExp(`Id="${id}" Type="[^"]*/relationships/font" Target="fonts/neuron-lato-\\w+\\.fntdata"`).test(prels), `rels ${id}`);
+  assert(/<Default Extension="fntdata" ContentType="application\/x-fontdata"\/>/.test(await read('[Content_Types].xml')), 'content type fntdata');
+  const penutup = all.filter((x) => x.includes('name="judul-penutup"'));
+  assert.strictEqual(penutup.length, 2, 'dua slide penutup');
+  for (const x of penutup) {
+    assert(/<p:grpSp><p:nvGrpSpPr><p:cNvPr id="\d+" name="pesawat-kertas"\/>/.test(x) && (x.match(/<a:custGeom>/g) || []).length >= 3, 'pesawat kertas = grup bentuk resmi');
+    assert(!/<p:sp><p:nvSpPr><p:cNvPr id="\d+" name="pesawat-kertas"/.test(x), 'penanda pesawat sudah diganti');
+  }
+  ok('huruf Lato biasa & tebal tertanam utuh (EOT 0x00020001), embeddedFontLst + rels + content type; pesawat kertas resmi di penutup');
+
+  // --- tema30: false & embedFonts: false ---
+  const d3 = T.createDeck({ tema30: false, embedFonts: false });
+  d3.cover({ title: 'Tanpa tema 3.0' }); d3.bullets({ title: 'Isi', bullets: ['a'] }); d3.closing();
+  const f3 = await d3.save(path.join(out, 'tanpa-30.pptx'));
+  const z3 = await JSZip.loadAsync(fs.readFileSync(f3));
+  const x3 = (await Promise.all(Object.keys(z3.files).filter((k) => /^ppt\/(slides|slideLayouts)\/[^/]+\.xml$/.test(k)).map((k) => z3.file(k).async('string')))).join('');
+  assert(!/3\.0 Start to Lead/.test(x3) && /name="pelat-logo"/.test(x3), 'tema30: false → tanpa logo 3.0, logo neuron di pelat putih');
+  assert(!Object.keys(z3.files).some((k) => k.startsWith('ppt/fonts/')) && !/embeddedFontLst/.test(await z3.file('ppt/presentation.xml').async('string')), 'embedFonts: false → tanpa huruf tertanam');
+  ok('tema30: false (logo neuron, tanpa 3.0) dan embedFonts: false');
 
   console.warn = origWarn;
   fs.writeFileSync(path.join(out, 'tepi-warnings.log'), warnings.join('\n'));

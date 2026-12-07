@@ -2,7 +2,7 @@
 // sebagai BENTUK NATIVE PowerPoint (custGeom tanpa isian, garis berwarna) — bisa diwarnai ulang/diubah ukurannya di
 // PowerPoint, tidak pernah gambar. Data: assets/icons/lucide.json (elemen SVG asli, grid 24, stroke-width 2).
 //
-// Aturan desain (brief): warna 1F2937 (putih di atas latar gelap), tidak pernah merah, maks. 1 ikon per kartu,
+// Aturan desain (brief): warna biru tua 183653 (putih di atas latar gelap), tidak pernah merah, maks. 1 ikon per kartu,
 // selalu berlabel teks di sebelahnya (label dibuat pemanggil).
 //
 //   const { icon, ICON_NAMES } = require('./neuron_icons');
@@ -237,7 +237,7 @@ function toPoints(subs, scale) {
 // icon(slide, name, { x, y, size, color, stroke, objectName, altText }) → slide
 //   size: sisi kotak (inci, bawaan 0,4); stroke: tebal garis pt (bawaan Lucide: size·2/24 inci = size·6 pt).
 //   Satu shape custGeom per ikon, tanpa isian.
-function icon(slide, name, { x, y, size = 0.4, color = '1F2937', stroke, objectName, altText } = {}) {
+function icon(slide, name, { x, y, size = 0.4, color = '183653', stroke, objectName, altText } = {}) {
   const key = resolve(name);
   if (!slide || typeof slide.addShape !== 'function') throw new Error('[neuron_icons] slide pptxgenjs wajib diisi');
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`[neuron_icons] ikon "${name}": x dan y (inci) wajib berupa angka`);
